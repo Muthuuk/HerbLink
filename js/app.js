@@ -46,7 +46,72 @@
     Core.addReport("Herb profile: " + r.herb.common, herbCard(r.herb, r.matched));
   }
 
-  /* ---------- 2. Interaction checker ---------- */
+
+  /* ---------- 2. Symptom advisor ---------- */
+  function renderSymptoms(p) {
+    const box = (items, cls, key) => h("div", { class: "grid2" }, ...items.map((x) => h("label", { class: "check" },
+      h("input", { type: "checkbox", value: x[key || "id"], class: cls }), x.label || x.text || x.name)));
+    const card = h("div", { class: "card" },
+      h("h2", {}, "Symptom advisor"),
+      h("p", { class: "hint" }, "For common, minor complaints only. Tell the agent your symptoms and medicines: it checks for warning signs first, then suggests herbs with an honest evidence grade and crosses out any that are unsafe for you. It does not replace advice from a pharmacist or doctor."),
+      h("h3", {}, "1. What symptoms do you have?"), box(M.SYMPTOMS, "symx"),
+      h("div", { id: "symFlags" }),
+      h("h3", {}, "2. Do any of these apply? (warning signs)"), box(M.GENERAL_RED_FLAGS, "rfx"),
+      h("h3", {}, "3. About you"),
+      h("label", { class: "check" }, h("input", { type: "checkbox", id: "symPreg" }), "Pregnant or breastfeeding"),
+      h("label", { class: "check" }, h("input", { type: "checkbox", id: "symU18" }), "Under 18"),
+      h("label", { class: "check" }, h("input", { type: "checkbox", id: "symLiver" }), "Liver disease"),
+      h("label", { class: "check" }, h("input", { type: "checkbox", id: "symSurg" }), "Surgery or a procedure in the next 2 weeks"),
+      h("h3", {}, "4. Prescribed medicines you take"), box(M.DRUGS, "smdx", "id"),
+      h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: runSymptoms }, "Suggest herbs")),
+      h("div", { id: "symOut" }));
+    p.append(card);
+    card.querySelectorAll(".symx").forEach((i) => i.addEventListener("change", drawSymFlags));
+  }
+  function drawSymFlags() {
+    const sel = [...document.querySelectorAll(".symx:checked")].map((i) => i.value);
+    const flags = [];
+    sel.forEach((id) => M.SYMPTOMS.find((s) => s.id === id).flags.forEach((f) => flags.push(f)));
+    const out = $("#symFlags"); out.innerHTML = "";
+    if (!flags.length) return;
+    out.append(h("p", { class: "hint" }, "Warning signs for the symptoms you chose:"),
+      h("div", { class: "grid2" }, ...flags.map((f) => h("label", { class: "check" }, h("input", { type: "checkbox", class: "sfx", value: f }), f))));
+  }
+  function runSymptoms() {
+    const val = (cls) => [...document.querySelectorAll("." + cls + ":checked")].map((i) => i.value);
+    const inp = { symptoms: val("symx"), redFlags: val("rfx"), symptomFlags: val("sfx"), pregnant: $("#symPreg").checked, under18: $("#symU18").checked,
+      liverDisease: $("#symLiver").checked, surgerySoon: $("#symSurg").checked, drugs: val("smdx") };
+    Core.trace("Perceive", `${inp.symptoms.length} symptom(s), ${inp.drugs.length} medicine(s), ${inp.redFlags.length + inp.symptomFlags.length} warning sign(s).`);
+    const out = $("#symOut");
+    if (!inp.symptoms.length && !inp.redFlags.length) { out.innerHTML = `<div class="result amber">Choose at least one symptom.</div>`; return; }
+    const r = M.suggest(inp);
+    Core.trace("Check", r.stop ? "Safety gate: no herbal suggestions." : "Warning signs clear; checking herbs against medicines and health factors.", r.stop ? "alert" : "check");
+    if (r.stop) {
+      const help = r.crisis ? `<p><b>If you are thinking of harming yourself, get help now:</b> call 999, NHS 111 (mental health option) or Samaritans on 116 123.</p>` :
+        `<p><b>Please see your GP or call NHS 111</b> (999 in an emergency) rather than using herbal products for this.</p>`;
+      out.innerHTML = `<div class="result red" role="alert"><span class="pill red">No herbal suggestions</span><ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${help}</div>`;
+      Core.addReport("Symptom advisor", out.innerHTML);
+      return;
+    }
+    const gp = { Moderate: "green", Limited: "amber", "Not supported": "red" };
+    out.innerHTML = r.groups.map((g) => `<div class="result"><h3>${esc(g.symptom)}</h3>${g.items.map((it) => `
+      <div style="border-top:1px dashed #ccd;padding:8px 0;${it.ok ? "" : "opacity:.75"}">
+        <b>${it.ok ? "✅" : "⛔"} ${esc(it.herb)}</b> <i>(${esc(it.latin)})</i> &nbsp;<span class="pill ${gp[it.grade]}">Evidence: ${esc(it.grade)}</span>
+        ${it.ok ? (it.caution ? ' <span class="pill amber">Check with pharmacist</span>' : ' <span class="pill green">Could try</span>') : ' <span class="pill red">Not suitable for you</span>'}
+        <div>${esc(it.says)}</div><div class="hint">How it is usually taken: ${esc(it.form)}</div>
+        ${it.why.length ? `<ul>${it.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+        <div class="hint"><a href="${esc(it.link)}" target="_blank" rel="noopener">What the research says (NCCIH)</a></div></div>`).join("")}</div>`).join("") +
+      `<p class="hint">Buy from a registered product (look for the THR mark in the UK), start with the label dose, tell your pharmacist and stop if you feel unwell. See a doctor if symptoms last more than 4 weeks.</p>
+       <div class="row"><button class="btn3d alt small" type="button" id="symToCheck">Check these herbs in the interaction checker</button></div>`;
+    const okIds = [...new Set(r.groups.flatMap((g) => g.items.map((i) => i.id)))];
+    $("#symToCheck").onclick = () => { state.herbs = okIds; state.drugs = inp.drugs; Core.open("check"); };
+    const n = r.groups.flatMap((g) => g.items);
+    Core.trace("Act", `${n.filter((i) => i.ok).length} herb(s) could be tried; ${n.filter((i) => !i.ok).length} crossed out.`);
+    Core.trace("Explain", "Each suggestion shows its evidence grade and any reason it is unsuitable.", "check");
+    Core.addReport("Symptom advisor", out.innerHTML);
+  }
+
+  /* ---------- 2b. Interaction checker ---------- */
   function renderCheck(p) {
     const herbBoxes = h("div", { class: "grid2" }, ...M.HERBS.map((x) => h("label", { class: "check" },
       (() => { const i = h("input", { type: "checkbox", value: x.id, class: "hbx" }); i.checked = state.herbs.includes(x.id); return i; })(), x.common)));
@@ -223,6 +288,8 @@
     { module: "liver", title: "Liver safety", text: "Herbs with liver-injury reports and the warning signs to ask about." },
     { module: "leaflet", title: "Patient leaflet", text: "A plain-English summary the pharmacist can print and talk through.",
       action: () => { state.results = M.checkAll(["sjw", "turmeric"], ["tacrolimus", "warfarin", "amlodipine"], { lowDose: false, shortUse: false }); Core.open("leaflet"); } },
+    { module: "symptoms", title: "Symptom advisor (Mr Ali)", text: "Mr Ali, 55, sleeps badly and has aching knees. He takes warfarin. The agent finds no warning signs, suggests valerian for sleep, and crosses out chamomile and turmeric because they may increase bleeding with warfarin. Each herb shows an honest evidence grade.",
+      action: () => { tick(["sleep", "joints"], "symx"); tick(["warfarin"], "smdx"); runSymptoms(); } },
     { module: "roi", title: "Return on investment", text: "Press 'Calculate ROI'. With the example numbers the ROI is about 86% over three years, paying back about 17 months after go-live.",
       action: () => $("#roiRun").click() },
   ];
@@ -230,6 +297,7 @@
   Core.init({
     modules: [
       { id: "find", icon: "🔎", label: "Find a herb", desc: "Any name, any language", render: renderFind },
+      { id: "symptoms", icon: "🩺", label: "Symptom advisor", desc: "Symptoms to herbs, safely", render: renderSymptoms, color: "#8E44AD" },
       { id: "check", icon: "⚖️", label: "Interaction checker", desc: "Documented or predicted", render: renderCheck, color: "#2A9D8F" },
       { id: "data", icon: "🌐", label: "Open data explorer", desc: "LOTUS, Wikidata, PubChem", render: renderData, color: "#6C5B9E" },
       { id: "liver", icon: "🫀", label: "Liver safety", desc: "Injury reports", render: renderLiver, color: "#B9770E" },

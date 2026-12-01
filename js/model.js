@@ -255,6 +255,92 @@
     return out.sort((a, b) => b.probability - a.probability);
   }
 
+
+  /* ---------- symptom advisor ----------
+   * Suggests herbs for common, minor, self-limiting complaints, with an honest evidence grade:
+   *   "Moderate"      - several trials or a systematic review show a modest benefit
+   *   "Limited"       - small or mixed studies; benefit uncertain
+   *   "Not supported" - good-quality trials found no benefit (shown so people know)
+   * Red flags always come first, and suggestions are never made for pregnancy,
+   * breastfeeding or under-18s. Every suggestion is checked against the person's medicines.
+   */
+  const NCCIH = (slug) => `https://www.nccih.nih.gov/health/${slug}`;
+  const GENERAL_RED_FLAGS = [
+    { id: "chest", text: "Chest pain, or new breathlessness" },
+    { id: "blood", text: "Blood in vomit, stools or urine" },
+    { id: "weight", text: "Weight loss you cannot explain" },
+    { id: "fever", text: "Fever for more than 3 days, or feeling very unwell" },
+    { id: "harm", text: "Thoughts of harming yourself or ending your life", crisis: true },
+    { id: "long", text: "Symptoms lasting more than 4 weeks, or getting worse" },
+    { id: "severe", text: "Severe pain" },
+  ];
+  const SYMPTOMS = [
+    { id: "nausea", label: "Feeling sick (nausea)", flags: ["Cannot keep fluids down for 24 hours", "Vomiting blood"],
+      options: [{ herb: "ginger", grade: "Moderate", says: "Trials show ginger can ease nausea, for example travel or after-surgery sickness.", form: "Ginger tea or capsules for a few days" }] },
+    { id: "cold", label: "Common cold", flags: ["High fever or difficulty breathing"],
+      options: [{ herb: "echinacea", grade: "Limited", says: "Reviews suggest at most a small benefit; results are mixed.", form: "Started at the first sign of a cold, for up to 10 days" }] },
+    { id: "sleep", label: "Trouble sleeping", flags: ["Loud snoring with pauses in breathing"],
+      options: [{ herb: "valerian", grade: "Limited", says: "Studies are small and inconsistent; some people report better sleep.", form: "Tablets or tea before bed for up to 4 weeks" },
+                { herb: "chamomile", grade: "Limited", says: "Small studies only; mild calming effect.", form: "Tea in the evening" }] },
+    { id: "stress", label: "Feeling stressed or mildly anxious", flags: ["Panic attacks or anxiety stopping daily life"],
+      options: [{ herb: "ashwagandha", grade: "Limited", says: "Several small trials report less stress; long-term safety is unclear.", form: "Capsules for up to 8 weeks" },
+                { herb: "kava", grade: "Not supported", says: "May ease anxiety, but serious liver injury has been reported and sale is restricted in the UK.", form: "Not recommended" }] },
+    { id: "mood", label: "Mild low mood", flags: ["Low mood most days for over 2 weeks", "Thoughts of self-harm"],
+      options: [{ herb: "sjw", grade: "Moderate", says: "Reviews show benefit in mild to moderate depression, but it interacts with many medicines, including the contraceptive pill. See your GP first.", form: "Only after talking to your GP or pharmacist" }] },
+    { id: "joints", label: "Aching joints (wear and tear)", flags: ["A hot, red, swollen joint", "Joint pain with fever"],
+      options: [{ herb: "turmeric", grade: "Limited", says: "Some trials report a modest reduction in knee pain; quality varies.", form: "Curcumin capsules for 8 to 12 weeks" }] },
+    { id: "digestion", label: "Indigestion or bloating", flags: ["Difficulty swallowing", "Persistent vomiting"],
+      options: [{ herb: "ginger", grade: "Limited", says: "Small studies suggest it may help stomach emptying and bloating.", form: "Ginger tea after meals" },
+                { herb: "chamomile", grade: "Limited", says: "Traditionally used; little trial evidence.", form: "Tea after meals" }] },
+    { id: "menopause", label: "Menopause hot flushes", flags: ["Bleeding after the menopause"],
+      options: [{ herb: "blackcohosh", grade: "Limited", says: "Evidence is mixed and products vary; rare liver injury has been reported.", form: "Tablets for up to 6 months; stop if signs of liver problems" }] },
+    { id: "memory", label: "Poor memory or concentration", flags: ["Sudden confusion", "Memory loss affecting daily life"],
+      options: [{ herb: "bacopa", grade: "Limited", says: "Small trials suggest a slight benefit to memory in healthy adults.", form: "Capsules for at least 12 weeks" },
+                { herb: "ginkgo", grade: "Not supported", says: "A large trial found ginkgo did not prevent memory decline.", form: "Not recommended for this" }] },
+    { id: "migraine", label: "Migraine (prevention)", flags: ["Sudden, severe 'worst ever' headache", "Headache with weakness or confusion"],
+      options: [{ herb: "feverfew", grade: "Limited", says: "Trials are small and mixed; some show fewer migraines.", form: "Daily for 3 to 4 months" }] },
+    { id: "prostate", label: "Passing urine often (men)", flags: ["Blood in urine", "Pain or unable to pass urine"],
+      options: [{ herb: "sawpalmetto", grade: "Not supported", says: "Large trials found it worked no better than a dummy tablet. A GP check is advised.", form: "Not recommended" }] },
+  ];
+  const NCCIH_SLUG = { ginger: "ginger", echinacea: "echinacea", valerian: "valerian", chamomile: "chamomile", ashwagandha: "ashwagandha",
+    kava: "kava", sjw: "st-johns-wort", turmeric: "turmeric", blackcohosh: "black-cohosh", ginkgo: "ginkgo", feverfew: "feverfew", sawpalmetto: "saw-palmetto" };
+
+  /**
+   * suggest({ symptoms:[ids], redFlags:[ids], symptomFlags:[text], pregnant, under18, liverDisease, surgerySoon, drugs:[ids] })
+   * Returns { stop, crisis, reasons, groups:[{symptom, items:[{herb, grade, says, form, ok, why[], link}]}] }
+   */
+  function suggest(inp) {
+    const reasons = [];
+    const gf = GENERAL_RED_FLAGS.filter((f) => (inp.redFlags || []).includes(f.id));
+    gf.forEach((f) => reasons.push(f.text));
+    (inp.symptomFlags || []).forEach((t) => reasons.push(t));
+    if (reasons.length) return { stop: true, crisis: gf.some((f) => f.crisis) || (inp.symptomFlags || []).some((t) => /self-harm/i.test(t)), reasons, groups: [] };
+    if (inp.pregnant || inp.under18) {
+      return { stop: true, crisis: false, groups: [],
+        reasons: [inp.pregnant ? "Pregnant or breastfeeding: many herbs have not been tested for safety. Please ask your midwife, GP or pharmacist first." : "Under 18: herbal products are not suggested for children and young people. Please ask a pharmacist or GP."] };
+    }
+    const groups = (inp.symptoms || []).map((sid) => {
+      const sym = SYMPTOMS.find((s) => s.id === sid);
+      if (!sym) return null;
+      const items = sym.options.map((o) => {
+        const hb = HERBS.find((h) => h.id === o.herb);
+        const why = [];
+        if (o.grade === "Not supported") why.push("Research does not support using it for this");
+        if (inp.liverDisease && hb.liver) why.push("Liver injury has been reported and you have liver disease");
+        if (inp.surgerySoon && hb.flags.bleeding) why.push("May increase bleeding: stop at least 2 weeks before surgery");
+        const ix = checkAll([hb.id], inp.drugs || []).filter((r) => r.level !== "Low");
+        ix.forEach((r) => why.push(`${r.level} interaction with ${r.drug}: ${r.effect}`));
+        const blocking = why.some((w) => !w.startsWith("Moderate interaction"));
+        return { herb: hb.common, latin: hb.latin, id: hb.id, grade: o.grade, says: o.says, form: o.form,
+          ok: !blocking && o.grade !== "Not supported", caution: ix.some((r) => r.level === "Moderate"), why, link: NCCIH_SLUG[hb.id] ? NCCIH(NCCIH_SLUG[hb.id]) : "https://www.nccih.nih.gov/health/herbsataglance" };
+      });
+      const order = { Moderate: 0, Limited: 1, "Not supported": 2 };
+      items.sort((a, b) => (b.ok - a.ok) || (order[a.grade] - order[b.grade]));
+      return { symptom: sym.label, items };
+    }).filter(Boolean);
+    return { stop: false, crisis: false, reasons: [], groups };
+  }
+
   /* ---------- open-dataset query builders (used live in the browser) ---------- */
   function wikidataLotusQuery(latin) {
     const safe = String(latin).replace(/[^A-Za-z .-]/g, "");
@@ -278,7 +364,7 @@
     yellowcard: () => "https://yellowcard.mhra.gov.uk/",
   };
 
-  const api = { HERBS, DRUGS, DOCUMENTED, resolveHerb, checkPair, checkAll, features, IX_MODEL, wikidataLotusQuery, urls, lev };
+  const api = { SYMPTOMS, GENERAL_RED_FLAGS, suggest, HERBS, DRUGS, DOCUMENTED, resolveHerb, checkPair, checkAll, features, IX_MODEL, wikidataLotusQuery, urls, lev };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.HLModel = api;
 })(typeof window !== "undefined" ? window : globalThis);

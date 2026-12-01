@@ -28,6 +28,24 @@ assert.ok(pred.source.startsWith("Predicted"));
 const all = M.checkAll(["sjw", "turmeric"], ["tacrolimus", "warfarin", "amlodipine"]);
 assert.strictEqual(all.length, 6);
 assert.ok(all[0].probability >= all[5].probability);
+// Symptom advisor: warning signs stop suggestions; crisis words show crisis help
+assert.strictEqual(M.suggest({ symptoms: ["sleep"], redFlags: ["chest"] }).stop, true);
+assert.strictEqual(M.suggest({ symptoms: ["mood"], redFlags: ["harm"] }).crisis, true);
+assert.strictEqual(M.suggest({ symptoms: ["mood"], symptomFlags: ["Thoughts of self-harm"] }).crisis, true);
+// No suggestions in pregnancy or for under-18s
+assert.strictEqual(M.suggest({ symptoms: ["nausea"], pregnant: true }).stop, true);
+assert.strictEqual(M.suggest({ symptoms: ["cold"], under18: true }).stop, true);
+// Worked example (paper and tour): sleep + joints with warfarin
+const sa = M.suggest({ symptoms: ["sleep", "joints"], drugs: ["warfarin"] });
+const it = (g, id) => sa.groups[g].items.find((x) => x.id === id);
+assert.strictEqual(it(0, "valerian").ok, true);
+assert.strictEqual(it(0, "chamomile").ok, false);
+assert.strictEqual(it(1, "turmeric").ok, false);
+// Not-supported herbs are never offered as "could try"; liver disease and surgery rules
+assert.strictEqual(M.suggest({ symptoms: ["prostate"] }).groups[0].items[0].ok, false);
+assert.strictEqual(M.suggest({ symptoms: ["stress"], liverDisease: true }).groups[0].items.every((x) => !x.ok), true);
+assert.strictEqual(M.suggest({ symptoms: ["joints"], surgerySoon: true }).groups[0].items[0].ok, false);
+assert.strictEqual(M.suggest({ symptoms: ["joints"] }).groups[0].items[0].ok, true);
 // Query builder strips unsafe characters
 assert.ok(!M.wikidataLotusQuery('Bad" } DROP').includes('"Bad" }'));
 assert.ok(M.urls.wikidata("Hypericum perforatum").startsWith("https://query.wikidata.org/sparql"));
