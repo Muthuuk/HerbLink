@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: herblink
+    name: HerbLink
     runtime: static
     staticPublishPath: .
     headers:

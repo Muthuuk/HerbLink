@@ -89,7 +89,8 @@
     const r = state.results[i];
     const box = $("#why");
     box.innerHTML = `<div class="result ${levelColour(r.level)}"><h3>Why: ${esc(r.herb)} + ${esc(r.drug)}</h3>
-      <p>The model starts from a low background risk and adds or takes away points for each reason below. Example: St John's wort speeds up the enzyme that clears ciclosporin, so less of the medicine stays in the blood.</p></div>`;
+      <p>${esc(r.effect)}. ${esc(r.source)}${r.ruleOverride ? "; a curated rule raised this to High" : ""}.</p>
+      <p class="hint">How to read the bars: the model starts from a low background risk; red bars add risk and green bars take it away.</p></div>`;
     if (r.contributions.length) box.append(Core.bars(r.contributions));
     else box.append(h("p", { class: "hint" }, "No mechanism or report found for this pair."));
     Core.trace("Explain", `${r.herb} + ${r.drug}: ${r.contributions.map((c) => c.label).join("; ") || "no reasons"}.`, "check");
