@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HerbLink - User guide</title><link rel="stylesheet" href="css/style.css">
+<style>:root{--brand:#2E6B3F;--brand-2:#2A9D8F;}</style></head>
+<body>
+<header class="top"><div><h1>🌿 HerbLink - User guide</h1><p>AI agent linking herbal medicines to open datasets for safer prescribing</p></div>
+<nav class="top-actions"><a class="btn3d gold" href="index.html">Open the app</a><a class="btn3d light" href="feedback.html">Give feedback</a></nav></header>
+<div class="page">
+<div class="banner"><b>Please read:</b> HerbLink is a research prototype for evaluation only. It is not a medical device and its teaching knowledge base is not complete. Always check results with a pharmacist and an authoritative interaction source before making any decision.</div>
+
+<h2>1. What the app does</h2>
+<p>HerbLink is an AI agent that helps pharmacists and clinicians record herbal products and check them against prescribed medicines. It understands English, Latin, Indian and Chinese names, connects live to open datasets (LOTUS on Wikidata and PubChem) with links to IMPPAT 2.0, HERB 2.0, LiverTox and ClinicalTrials.gov, scores every herb-medicine pair with an explainable model, labels each result as documented or predicted, and writes a patient leaflet.</p>
+<p><b>Who it is for:</b> hospital and community pharmacists, GPs, nurses doing medicines reconciliation, researchers in pharmacognosy and data science, and medicines-safety teams.</p>
+
+<h2>2. Quick start (five minutes)</h2>
+<div class="step"><div class="n">1</div><div>Open the app (index.html, or the GitHub Pages / Render link you were sent).</div></div><div class="step"><div class="n">2</div><div>Press <b>▶ Guided tour</b>. The example patient, Mrs Patel, shows every tool in eight steps.</div></div><div class="step"><div class="n">3</div><div>Try <b>Find a herb</b> with a local name such as 'haldi' or 'methi'.</div></div><div class="step"><div class="n">4</div><div>Open <b>Interaction checker</b>, tick a herb and a medicine, and press <b>Why?</b> to see the reasons.</div></div><div class="step"><div class="n">5</div><div>Press <b>Give feedback</b> and complete the form (about 8 minutes).</div></div>
+
+<h2>3. The tools, one by one</h2>
+<p>Each tool is a large 3D button at the top of the screen. Press it and the tool opens underneath. The <b>Agent trace</b> panel on the right shows each step the agent takes, so you can see how it reached its answer:</p>
+<ul><li><b>Perceive</b> - what information the agent read</li><li><b>Plan</b> - what it decided to do next</li><li><b>Act</b> - what it calculated or looked up</li><li><b>Check</b> - the safety rules it applied</li><li><b>Explain</b> - the reasons it gives you</li></ul>
+<h3>🔎 Find a herb</h3><p>Resolves common, Latin, Indian (for example Hindi and Tamil) and Chinese (pinyin) names, and tolerates small spelling mistakes. Shows uses, key constituents, liver-injury reports and links to open datasets.</p><p><b>Example:</b> 'manjal' and 'haldi' both find Turmeric (Curcuma longa).</p><h3>⚖️ Interaction checker</h3><p>Checks every herb against every medicine. Each result says whether the evidence is documented, from case reports, theoretical, or only predicted from how the herb and medicine work. Medicines with a narrow safety margin are always sent to a pharmacist.</p><p><b>Example:</b> St John's wort with tacrolimus: High risk, documented, 'Avoid'. The bars show 'Herb speeds up clearance' and 'Narrow therapeutic index drug'.</p><h3>🌐 Open data explorer</h3><p>Sends a live query to LOTUS on Wikidata to list compounds found in the plant, and to PubChem for the chemistry of a compound. Falls back to the built-in list if offline.</p><p><b>Example:</b> Hypericum perforatum returns compounds such as hyperforin and hypericin with PubChem identifiers.</p><h3>🫀 Liver safety</h3><p>Herbs with liver-injury reports and the warning signs to ask about.</p><p><b>Example:</b> Green tea extract and kava are listed, with a link to LiverTox.</p><h3>📄 Patient leaflet</h3><p>A plain-English summary of the important results to print and talk through.</p><p><b>Example:</b> 'St John's wort with tacrolimus: lower tacrolimus levels. Avoid.'</p><h3>🟨 Yellow Card</h3><p>Steps for reporting a suspected side effect to the MHRA Yellow Card scheme.</p><p><b>Example:</b> Photograph the label, note dose and dates, list all medicines, then report online.</p><h3>💷 ROI calculator</h3><p>Costs, savings, payback and three-year ROI.</p><p><b>Example:</b> With the example numbers: 86% ROI, payback about 17 months after go-live.</p>
+
+<h2>4. The Guided tour</h2>
+<p>Press <b>▶ Guided tour</b> at the top of the app. It runs example people through every tool, one step at a time, so you can see the full potential of the app without typing anything. Use <b>Next</b> and <b>Back</b> to move through it, and <b>Finish and give feedback</b> at the end.</p>
+
+<h2>5. Reading the results</h2>
+<p>Results use traffic-light colours: <span class="pill green">green</span> means routine, <span class="pill amber">amber</span> means action is suggested, and <span class="pill red">red</span> means urgent attention. Explanation bars show how much each piece of information moved the result: red bars push the score up and green bars push it down.</p>
+
+<h2>6. Safety and limits</h2>
+<ul><li>The knowledge base is a small teaching set of 22 herbs and 26 medicines, not a full interaction database.</li><li>'Predicted' results come from mechanisms and have not been seen in patients; 'Low' never means 'safe'.</li><li>Herbal products vary in content and may be contaminated or mislabelled; the app cannot check a product.</li><li>The model weights are illustrative and must be validated against expert review before real use.</li><li>Open datasets can change or contain errors; the date of every live query is shown.</li></ul>
+
+<h2>7. Privacy</h2>
+<p>Everything runs inside your web browser. The prototype has no database and sends no data to any server, apart from the optional Open data explorer, which sends only the plant or compound name to Wikidata or PubChem. When you close the page, the data is gone unless you exported a report. Do not enter real patient names or NHS numbers during evaluation.</p>
+
+<h2>8. Exporting a report</h2>
+<p>Press <b>Export report</b> to download an HTML summary of everything you ran. Open it in a browser and use <i>Print → Save as PDF</i> if you need a PDF. The report has a space for a clinician's signature, because a person always makes the final decision.</p>
+
+<h2>9. Running and hosting the app</h2>
+<p><b>On your own computer:</b> download the repository and open <code>index.html</code> in Chrome, Edge, Firefox or Safari. No installation is needed.</p>
+<p><b>Source code:</b> <a href="https://github.com/Muthuuk/HerbLink">github.com/Muthuuk/HerbLink</a>. To cite the software, use the DOI shown on the repository page (archived on Zenodo).</p>
+<p><b>On GitHub Pages:</b> in the repository go to <i>Settings → Pages</i>, choose <i>Deploy from a branch</i>, pick <code>main</code> and the root folder, then save. The app appears at <code>https://muthuuk.github.io/HerbLink/</code>.</p>
+<p><b>On Render.com:</b> create a new <i>Blueprint</i> and point it at the repository. The included <code>render.yaml</code> sets up a free static site.</p>
+<p><b>Model training (Python / Google Colab):</b> <a href="https://colab.research.google.com/github/Muthuuk/HerbLink/blob/main/notebooks/HerbLink_Colab.ipynb" target="_blank" rel="noopener">open the notebook in Google Colab</a> (free, runs in your browser), or run <code>python model/train_model.py</code> on your own computer. It shows how the model weights are fitted and checked.</p>
+
+<h2>10. Giving feedback</h2>
+<p>Press <b>Give feedback</b>. If your organisation has set up the Microsoft Form, it opens in a new tab; otherwise the built-in feedback page opens. The questions are the same in both. Your feedback is used to improve the app and is reported, without names, in the ABH 2027 study.</p>
+
+<h2>11. Frequently asked questions</h2>
+<h3>Why does a herb I use show &#x27;no match&#x27;?</h3><p>The agent does not guess. Add it to the knowledge base (js/model.js) or check the name on the product label.</p><h3>Does a &#x27;Low&#x27; result mean it is safe?</h3><p>No. It means no important interaction was found in the data the agent has. Always record the herb.</p><h3>Why did the live query fail?</h3><p>You may be offline or the dataset may be busy. The built-in list is used instead.</p>
+<p class="hint">Version 1.0.0 · Licence: MIT · Contact: muthu.ramachandran@forti5.tech</p>
+</div></body></html>

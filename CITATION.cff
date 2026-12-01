@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "HerbLink: AI agent linking herbal medicines to open datasets for safer prescribing"
+version: 1.0.0
+date-released: 2026-12-01
+license: MIT
+repository-code: "https://github.com/Muthuuk/HerbLink"
+url: "https://muthuuk.github.io/HerbLink/"
+authors:
+  - family-names: Ramachandran
+    given-names: Muthu
+    affiliation: "Forti5 Technologies Ltd; CAIDS, University of South Africa (UNISA)"
+    orcid: "https://orcid.org/0000-0002-5303-3100"
