@@ -48,4 +48,16 @@
 <h2>11. Frequently asked questions</h2>
 <h3>Why does a herb I use show &#x27;no match&#x27;?</h3><p>The agent does not guess. Add it to the knowledge base (js/model.js) or check the name on the product label.</p><h3>Does a &#x27;Low&#x27; result mean it is safe?</h3><p>No. It means no important interaction was found in the data the agent has. Always record the herb.</p><h3>Why did the live query fail?</h3><p>You may be offline or the dataset may be busy. The built-in list is used instead.</p>
 <p class="hint">Version 1.0.0 · Licence: MIT · Contact: muthu.ramachandran@forti5.tech</p>
-</div></body></html>
+</div><!-- Anonymous usage counting with GoatCounter (goatcounter.com): page visits and button clicks for this app,
+     with no cookies and no personal data. Visits are counted as "herblink/home" and clicks as "herblink/click/<button label>". -->
+<script>
+  window.goatcounter = { path: function (p) { return "herblink" + (p === "/" || p === "/index.html" ? "/home" : p); } };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button, a");
+    if (!b || !window.goatcounter || !window.goatcounter.count) return;
+    var t = (b.innerText || b.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (t) window.goatcounter.count({ path: "herblink/click/" + t, title: t, event: true });
+  });
+</script>
+<script data-goatcounter="https://muthu-ai-apps.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
