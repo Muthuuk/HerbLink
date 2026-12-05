@@ -41,6 +41,18 @@ FEATURES = [
     {"id": "bleeding", "label": "Both affect bleeding", "w": 0.9, "ref": 0, "sim": ("binary", 0.15)},
     {"id": "serotonin", "label": "Both raise serotonin", "w": 1.0, "ref": 0, "sim": ("binary", 0.05)},
     {"id": "sedation", "label": "Both cause drowsiness", "w": 0.7, "ref": 0, "sim": ("binary", 0.1)},
+    # These five were already used in js/model.js but missing here (fixed in v1.1.0).
+    {"id": "glucose", "label": "Both lower blood sugar", "w": 0.6, "ref": 0, "sim": ("binary", 0.08)},
+    {"id": "potassium", "label": "Herb lowers potassium; drug potassium-sensitive", "w": 0.85, "ref": 0, "sim": ("binary", 0.05)},
+    {"id": "liver", "label": "Both can strain the liver", "w": 0.65, "ref": 0, "sim": ("binary", 0.08)},
+    {"id": "immune", "label": "Herb may stimulate the immune system", "w": 0.5, "ref": 0, "sim": ("binary", 0.06)},
+    {"id": "thyroid", "label": "Herb affects thyroid hormone", "w": 0.5, "ref": 0, "sim": ("binary", 0.06)},
+    # Supplement mechanisms (v1.1.0).
+    {"id": "absorb", "label": "Mineral sticks to the medicine in the gut", "w": 0.5, "ref": 0, "sim": ("binary", 0.1)},
+    {"id": "vitK", "label": "Vitamin K works against warfarin", "w": 1.0, "ref": 0, "sim": ("binary", 0.05)},
+    {"id": "potassiumUp", "label": "Both raise potassium", "w": 1.0, "ref": 0, "sim": ("binary", 0.05)},
+    {"id": "statinDouble", "label": "Contains a statin-like chemical", "w": 1.0, "ref": 0, "sim": ("binary", 0.05)},
+    {"id": "calciumUp", "label": "Both can raise calcium", "w": 0.6, "ref": 0, "sim": ("binary", 0.06)},
     {"id": "documented", "label": "Documented reports", "w": 0.7, "ref": 0, "sim": ("binary", 0.2)},
     {"id": "lowDose", "label": "Low daily dose", "w": -0.45, "ref": 0, "sim": ("binary", 0.4)},
     {"id": "shortUse", "label": "Short planned use", "w": -0.3, "ref": 0, "sim": ("binary", 0.3)},

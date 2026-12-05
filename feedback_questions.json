@@ -39,8 +39,9 @@
     "type": "multi",
     "text": "Which tools did you try?",
     "options": [
-      "Find a herb",
+      "Find a herb or supplement",
       "Symptom advisor",
+      "Supplements",
       "Interaction checker",
       "Open data explorer",
       "Liver safety",
@@ -89,6 +90,18 @@
     "type": "rating",
     "text": "How well did the app recognise herb names you tried, including local names? (1 = poorly, 5 = very well)",
     "required": true
+  },
+  {
+    "id": "supp_timetable",
+    "type": "rating",
+    "text": "If you used Supplements: how clear was the 'When to take them' timetable? (1 = not clear, 5 = very clear)",
+    "required": false
+  },
+  {
+    "id": "supp_buying",
+    "type": "rating",
+    "text": "If you used Supplements: how useful was the 'Buying safely' advice? (1 = not useful, 5 = very useful)",
+    "required": false
   },
   {
     "id": "label_help",

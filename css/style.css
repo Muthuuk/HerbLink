@@ -135,3 +135,10 @@ footer.foot { padding: 16px 24px; color: var(--muted); font-size: .85rem; border
 .step .n { width: 44px; height: 44px; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 700;
   display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
 @media print { header.top .top-actions, .tour, aside.trace, .tiles { display: none; } main.layout { display: block; } }
+
+/* v1.1.0 supplements module */
+.pill.blue { background: #1F6FB2; } .pill.grey { background: #6B7785; }
+.result.blue { border-color: #1F6FB2; background: #EAF2FB; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.timetable td:first-child { width: 34%; white-space: nowrap; }
+@media (max-width: 600px) { .timetable td:first-child { white-space: normal; } }

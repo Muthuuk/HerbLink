@@ -1,10 +1,17 @@
-/* app.js - HerbLink screens: find a herb, check interactions, explore open datasets,
- * liver safety, patient leaflet, Yellow Card reporting and ROI. */
+/* app.js - HerbLink screens: find a herb or supplement, symptom advisor, supplements (what, when,
+ * buying safely), check interactions, explore open datasets, liver safety, patient leaflet,
+ * Yellow Card reporting and ROI. */
 (function () {
   "use strict";
   const { h, $, esc } = Core;
   const M = window.HLModel;
-  const state = { herbs: [], drugs: [], results: [], opts: { lowDose: false, shortUse: false } };
+  const S = window.HLSupplements;
+  const state = { herbs: [], drugs: [], results: [], opts: { lowDose: false, shortUse: false }, supps: [], suppDrugs: [], suppTab: "check" };
+  // Draft (not yet pharmacist-reviewed) supplement entries can be hidden from config.js.
+  const showDraft = (window.APP_CONFIG || {}).showDraftContent !== false;
+  const visible = () => M.HERBS.filter((x) => showDraft || x.status !== "draft");
+  const isSupp = (x) => x.type === "supplement";
+  const draftPill = (x) => (x.status === "draft" ? ' <span class="pill grey">DRAFT - not yet checked by a pharmacist</span>' : "");
 
   const herbById = (id) => M.HERBS.find((x) => x.id === id);
   const levelColour = (l) => (l === "High" ? "red" : l === "Moderate" ? "amber" : "green");
@@ -12,6 +19,7 @@
   function link(href, text) { return `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`; }
 
   function herbCard(hb, matched) {
+    if (isSupp(hb)) return suppCard(hb, matched);
     return `<div class="result"><h3>${esc(hb.common)} <i>(${esc(hb.latin)})</i></h3>
       ${matched ? `<p class="hint">Matched on the name "${esc(matched)}".</p>` : ""}
       <p><b>Common use:</b> ${esc(hb.uses)}</p>
@@ -23,27 +31,42 @@
         ${link(M.urls.livertox(hb.common), "LiverTox")} · ${link(M.urls.trials(hb.common), "ClinicalTrials.gov")}</p></div>`;
   }
 
-  /* ---------- 1. Find a herb ---------- */
+  /** Card for a supplement: no Latin name, so it links to PubChem by chemical name instead of LOTUS. */
+  function suppCard(x, matched) {
+    const chem = x.pubchem ? ` · ${link(M.urls.pubchemPage(x.pubchem), "PubChem")}` : "";
+    return `<div class="result"><h3>${esc(x.common)} <span class="pill blue">Supplement</span>${draftPill(x)}</h3>
+      ${matched ? `<p class="hint">Matched on the name "${esc(matched)}".</p>` : ""}
+      <p><b>Why people take it:</b> ${esc(x.uses)}</p>
+      <p><b>What to know:</b> ${esc(x.note)}</p>
+      <p><b>Liver injury reports:</b> ${x.liver ? '<span class="pill amber">Yes - check LiverTox</span>' : '<span class="pill green">None notable</span>'}</p>
+      <p><b>Find out more:</b> ${link("https://www.nhs.uk/conditions/vitamins-and-minerals/", "NHS vitamins and minerals")}${chem} ·
+        ${link(M.urls.livertox(x.common), "LiverTox")} · ${link(M.urls.trials(x.common), "ClinicalTrials.gov")}</p></div>`;
+  }
+
+  /* ---------- 1. Find a herb or supplement ---------- */
   function renderFind(p) {
     p.append(h("div", { class: "card" },
-      h("h2", {}, "Find a herb"),
-      h("p", { class: "hint" }, "Type any name: English, Latin, Hindi, Tamil or Chinese (pinyin). Small spelling mistakes are fine, for example 'gingko' or 'haldi'."),
-      h("input", { type: "text", id: "findQ", "aria-label": "Herb name", placeholder: "e.g. haldi, St Johns wort, ren shen" }),
+      h("h2", {}, "Find a herb or supplement"),
+      h("p", { class: "hint" }, "Type any name: English, Latin, Hindi, Tamil or Chinese (pinyin), or a supplement such as 'fish oil' or 'vit D'. Small spelling mistakes are fine, for example 'gingko' or 'haldi'."),
+      h("input", { type: "text", id: "findQ", "aria-label": "Herb or supplement name", placeholder: "e.g. haldi, St Johns wort, omega 3" }),
       h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: runFind }, "Search"),
         h("button", { class: "btn3d light small", type: "button", onclick: () => { const r = M.resolveHerb($("#findQ").value); if (r && !state.herbs.includes(r.herb.id)) { state.herbs.push(r.herb.id); Core.trace("Act", `${r.herb.common} added to the check list.`); } } }, "Add to my check list")),
       h("div", { id: "findOut" }),
       h("h3", {}, "All herbs in the teaching set"),
-      h("p", { class: "hint", html: M.HERBS.map((x) => esc(x.common)).join(" · ") })));
+      h("p", { class: "hint", html: visible().filter((x) => !isSupp(x)).map((x) => esc(x.common)).join(" · ") }),
+      h("h3", {}, "All supplements in the teaching set"),
+      h("p", { class: "hint", html: visible().filter(isSupp).map((x) => esc(x.common)).join(" · ") || "Hidden until reviewed." })));
   }
   function runFind() {
     const q = $("#findQ").value;
     Core.trace("Perceive", `Name typed: "${q}".`);
     const r = M.resolveHerb(q);
+    if (r && !showDraft && r.herb.status === "draft") { $("#findOut").innerHTML = `<div class="result amber">This entry is waiting for pharmacist review and is hidden in this version.</div>`; return; }
     if (!r) { $("#findOut").innerHTML = `<div class="result amber">No match in the teaching set. The agent does not guess: check the name with the patient or the product label.</div>`; Core.trace("Check", "No confident match: agent says evidence is missing.", "alert"); return; }
     Core.trace("Plan", `Resolved to ${r.herb.latin} (match score ${r.score.toFixed(2)}).`);
     $("#findOut").innerHTML = herbCard(r.herb, r.matched);
     Core.trace("Act", "Profile and open-dataset links shown.", "check");
-    Core.addReport("Herb profile: " + r.herb.common, herbCard(r.herb, r.matched));
+    Core.addReport((isSupp(r.herb) ? "Supplement profile: " : "Herb profile: ") + r.herb.common, herbCard(r.herb, r.matched));
   }
 
 
@@ -111,16 +134,104 @@
     Core.addReport("Symptom advisor", out.innerHTML);
   }
 
+  /* ---------- 2a. Supplements: what clashes, when to take them, buying safely ---------- */
+  function renderSupps(p) {
+    const tabs = [["check", "Check my supplements"], ["when", "When to take them"], ["buy", "Buying safely"]];
+    const card = h("div", { class: "card" },
+      h("h2", {}, "Supplements"),
+      h("p", { class: "hint" }, "Vitamins, minerals and other supplements can change how medicines work. Tick what you take: the agent checks for clashes, suggests a safe order for the day, and explains how to buy safely. It does not replace advice from a pharmacist or doctor."),
+      h("div", { class: "tabs", role: "tablist" }, ...tabs.map(([id, label]) => h("button", {
+        class: "btn3d small " + (state.suppTab === id ? "" : "light"), type: "button", role: "tab", "aria-selected": String(state.suppTab === id),
+        onclick: () => { saveSuppTicks(); state.suppTab = id; Core.open("supps"); } }, label))),
+      h("div", { id: "suppTab" }));
+    p.append(card);
+    if (state.suppTab === "buy") return renderBuying($("#suppTab"));
+    renderSuppPickers($("#suppTab"));
+  }
+  // Keep ticks when switching tabs.
+  function saveSuppTicks() {
+    if (!document.querySelector(".spx")) return;
+    state.supps = [...document.querySelectorAll(".spx:checked")].map((i) => i.value);
+    state.suppDrugs = [...document.querySelectorAll(".sdx:checked")].map((i) => i.value);
+  }
+  function renderSuppPickers(t) {
+    const tick = (cls, list, chosen, label) => h("div", { class: "grid2" }, ...list.map((x) => h("label", { class: "check" },
+      (() => { const i = h("input", { type: "checkbox", value: x.id, class: cls }); i.checked = chosen.includes(x.id); return i; })(), label(x))));
+    const supps = visible().filter(isSupp);
+    const groups = [...new Set(supps.map((x) => x.group))];
+    t.append(h("h3", {}, "1. Supplements you take"));
+    if (!supps.length) t.append(h("p", { class: "hint" }, "Supplement entries are hidden until a pharmacist has reviewed them."));
+    groups.forEach((g) => t.append(h("p", { class: "hint" }, h("b", {}, g)), tick("spx", supps.filter((x) => x.group === g), state.supps, (x) => x.common)));
+    t.append(h("h3", {}, "2. Prescribed medicines you take"), tick("sdx", M.DRUGS, state.suppDrugs, (x) => x.name));
+    const isWhen = state.suppTab === "when";
+    t.append(h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: isWhen ? runTimetable : runSuppCheck }, isWhen ? "Build my timetable" : "Check")),
+      h("div", { id: "suppOut" }));
+  }
+  function runSuppCheck() {
+    saveSuppTicks();
+    const out = $("#suppOut");
+    Core.trace("Perceive", `${state.supps.length} supplement(s) and ${state.suppDrugs.length} medicine(s) selected.`);
+    if (!state.supps.length) { out.innerHTML = `<div class="result amber">Tick at least one supplement.</div>`; return; }
+    const r = S.checkSupplements({ items: state.supps, drugs: state.suppDrugs, showDraft });
+    Core.trace("Plan", "Checking each supplement against each medicine, then looking for doubling up and blood-test effects.");
+    // Only pairs that need attention go in the table; on a phone a long list of "no clash" rows hides them.
+    const shown = r.rows.filter((x) => x.level !== "Low" || x.spaceApart);
+    const quiet = r.rows.length - shown.length;
+    state.results = shown;                        // lets "Why?" and the patient leaflet reuse these results
+    const parts = [];
+    if (r.high.length) parts.push(`<div class="result red" role="alert"><span class="pill red">Talk to your pharmacist or GP first</span><ul>${r.high.map((x) => `<li><b>${esc(x.herb)} with ${esc(x.drug)}:</b> ${esc(x.effect)}. <i>${esc(x.advice)}.</i></li>`).join("")}</ul></div>`);
+    if (r.spaceApart.length) parts.push(`<div class="result blue"><span class="pill blue">Space them apart</span><ul>${r.spaceApart.map((x) => `<li><b>${esc(x.herb)} with ${esc(x.drug)}:</b> ${esc(x.effect)}. Taking them at different times usually solves this. Open <i>When to take them</i> for a suggested order, and confirm it with your pharmacist.</li>`).join("")}</ul></div>`);
+    if (r.doubling.length) parts.push(`<div class="result amber"><b>Doubling up</b><ul>${r.doubling.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`);
+    if (r.labWarnings.length) parts.push(`<div class="result amber"><b>Blood test warning</b><ul>${r.labWarnings.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`);
+    if (shown.length) parts.push(resultsTable(shown) + `<div id="why"></div>`);
+    if (quiet) parts.push(`<p class="hint">${quiet} other pair(s): no clash found in our data. This does not mean they are safe, so keep your pharmacist informed. Use the Interaction checker to see every pair.</p>`);
+    if (!r.rows.length) parts.push(`<div class="result green">No medicines ticked, so there are no clashes to check. The notes below still apply.</div>`);
+    // "Why people take it" first, then what to know: respectful, not dismissive.
+    parts.push(`<h3>About your supplements</h3>` + state.supps.map((id) => M.HERBS.find((x) => x.id === id)).filter(Boolean).map((x) =>
+      `<div class="result"><b>${esc(x.common)}</b>${draftPill(x)}<div><b>Why people take it:</b> ${esc(x.uses)}</div><div><b>What to know:</b> ${esc(x.note)}</div></div>`).join(""));
+    parts.push(`<p class="hint">Never stop or change a prescribed medicine without talking to your doctor or pharmacist. Tell them about every supplement you take.</p>`);
+    out.innerHTML = parts.join("");
+    out.querySelectorAll("button[data-i]").forEach((b) => b.addEventListener("click", () => showWhy(+b.dataset.i)));
+    Core.trace("Act", `${r.high.length} high-risk pair(s), ${r.spaceApart.length} to space apart, ${r.doubling.length} doubling-up warning(s).`, r.high.length ? "alert" : "check");
+    Core.trace("Explain", "Each pair shows its evidence and a 'Why?' button; absorption clashes are shown as 'Space them apart'.", "check");
+    Core.addReport("Supplements check", out.innerHTML.replace(/<button[^>]*>Why\?<\/button>/g, ""));
+  }
+  function runTimetable() {
+    saveSuppTicks();
+    const out = $("#suppOut");
+    if (!state.supps.length) { out.innerHTML = `<div class="result amber">Tick at least one supplement.</div>`; return; }
+    Core.trace("Plan", "Placing fixed-time medicines first, then each supplement in the first slot that keeps the spacing rules.");
+    const t = S.buildTimetable({ items: state.supps, drugs: state.suppDrugs, showDraft });
+    const rows = t.slots.map((s) => `<tr><td><b>${esc(s.label)}</b></td><td>${s.items.map((i) =>
+      `<div>${i.kind === "medicine" ? "💊" : "🌿"} <b>${esc(i.name)}</b>${i.note ? `<br><span class="hint">${esc(i.note)}</span>` : ""}</div>`).join("")}</td></tr>`).join("");
+    let html = rows ? `<table class="data timetable"><tr><th>When</th><th>What</th></tr>${rows}</table>` : "";
+    if (t.checkFirst.length) html += `<div class="result red" role="alert"><b>Not in the timetable: check first</b><ul>${t.checkFirst.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+    if (t.askPharmacist.length) html += `<div class="result amber"><b>Ask your pharmacist</b><ul>${t.askPharmacist.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+    html += `<p class="hint">${esc(t.footer)}</p>`;
+    out.innerHTML = html;
+    Core.trace("Act", `Timetable built: ${t.slots.reduce((a, s) => a + s.items.length, 0)} item(s) placed, ${t.checkFirst.length} to check first, ${t.askPharmacist.length} for the pharmacist.`, t.checkFirst.length ? "alert" : "check");
+    Core.addReport("When to take them", html);
+  }
+  function renderBuying(t) {
+    t.append(...S.BUYING_GUIDE.map((g) => h("div", { class: "result" }, h("h3", {}, g.title), h("p", {}, g.text),
+      ...(g.links.length ? [h("p", { class: "hint", html: g.links.map((l) => link(l.url, l.label)).join(" · ") })] : []))),
+      h("p", { class: "hint" }, "HerbLink does not name or link to shops or brands, so its advice stays neutral."));
+    Core.trace("Act", "Showed the buying-safely checklist (official sources only).", "check");
+  }
+
   /* ---------- 2b. Interaction checker ---------- */
   function renderCheck(p) {
-    const herbBoxes = h("div", { class: "grid2" }, ...M.HERBS.map((x) => h("label", { class: "check" },
+    const box = (list) => h("div", { class: "grid2" }, ...list.map((x) => h("label", { class: "check" },
       (() => { const i = h("input", { type: "checkbox", value: x.id, class: "hbx" }); i.checked = state.herbs.includes(x.id); return i; })(), x.common)));
+    const herbBoxes = box(visible().filter((x) => !isSupp(x)));
+    const suppBoxes = box(visible().filter(isSupp));
     const drugBoxes = h("div", { class: "grid2" }, ...M.DRUGS.map((x) => h("label", { class: "check" },
       (() => { const i = h("input", { type: "checkbox", value: x.id, class: "dbx" }); i.checked = state.drugs.includes(x.id); return i; })(), x.name)));
     p.append(h("div", { class: "card" },
       h("h2", {}, "Herb-medicine interaction checker"),
-      h("p", { class: "hint" }, "Tick the herbs and the prescribed medicines. The agent checks every pair, says whether the risk is documented or only predicted, and shows its reasons."),
+      h("p", { class: "hint" }, "Tick the herbs, supplements and prescribed medicines. The agent checks every pair, says whether the risk is documented or only predicted, and shows its reasons."),
       h("h3", {}, "Herbal products"), herbBoxes,
+      h("h3", {}, "Supplements"), suppBoxes,
       h("h3", {}, "Prescribed medicines"), drugBoxes,
       h("h3", {}, "How the herb is taken"),
       h("label", { class: "check" }, (() => { const i = h("input", { type: "checkbox", id: "optLow" }); i.checked = state.opts.lowDose; return i; })(), "Low daily dose (for example food amounts or a small tea)"),
@@ -133,15 +244,11 @@
     state.drugs = [...document.querySelectorAll(".dbx:checked")].map((i) => i.value);
     state.opts = { lowDose: $("#optLow").checked, shortUse: $("#optShort").checked };
     Core.trace("Perceive", `${state.herbs.length} herb(s) and ${state.drugs.length} medicine(s) selected.`);
-    if (!state.herbs.length || !state.drugs.length) { $("#checkOut").innerHTML = `<div class="result amber">Pick at least one herb and one medicine.</div>`; return; }
+    if (!state.herbs.length || !state.drugs.length) { $("#checkOut").innerHTML = `<div class="result amber">Pick at least one herb or supplement and one medicine.</div>`; return; }
     Core.trace("Plan", `Checking ${state.herbs.length * state.drugs.length} pairs against curated reports and the mechanism model.`);
     state.results = M.checkAll(state.herbs, state.drugs, state.opts);
-    const rows = state.results.map((r, i) => `<tr><td>${esc(r.herb)}</td><td>${esc(r.drug)}</td>
-      <td><span class="pill ${levelColour(r.level)}">${r.level}</span> ${Math.round(r.probability * 100)}%${r.pharmacistFlag ? '<br><span class="pill red">Pharmacist</span>' : ""}</td>
-      <td>${esc(r.effect)}<br><span class="hint">${esc(r.source)}${r.ruleOverride ? " · curated rule raised this to High" : ""}</span></td><td>${esc(r.advice)}</td>
-      <td><button class="btn3d small light" type="button" data-i="${i}">Why?</button></td></tr>`).join("");
     const out = $("#checkOut");
-    out.innerHTML = `<table class="data"><tr><th>Herb</th><th>Medicine</th><th>Risk</th><th>Effect and evidence</th><th>Advice</th><th></th></tr>${rows}</table><div id="why"></div>`;
+    out.innerHTML = resultsTable(state.results) + `<div id="why"></div>`;
     out.querySelectorAll("button[data-i]").forEach((b) => b.addEventListener("click", () => showWhy(+b.dataset.i)));
     const high = state.results.filter((r) => r.level === "High").length;
     const flagged = state.results.filter((r) => r.pharmacistFlag).length;
@@ -149,6 +256,14 @@
     Core.trace("Check", `${flagged} pair(s) involve narrow-margin medicines and are always sent to a pharmacist.`, flagged ? "alert" : "check");
     if (state.results[0]) showWhy(0);
     Core.addReport("Interaction check", out.querySelector("table").outerHTML);
+  }
+  /** Results table shared by the interaction checker and the supplements tab. */
+  function resultsTable(results) {
+    const rows = results.map((r, i) => `<tr><td>${esc(r.herb)}</td><td>${esc(r.drug)}</td>
+      <td><span class="pill ${levelColour(r.level)}">${r.level}</span> ${Math.round(r.probability * 100)}%${r.spaceApart && r.level !== "High" ? '<br><span class="pill blue">Space them apart</span>' : ""}${r.pharmacistFlag ? '<br><span class="pill red">Pharmacist</span>' : ""}</td>
+      <td>${esc(r.effect)}<br><span class="hint">${esc(r.source)}${r.ruleOverride ? " · curated rule raised this to High" : ""}</span></td><td>${esc(r.advice)}</td>
+      <td><button class="btn3d small light" type="button" data-i="${i}">Why?</button></td></tr>`).join("");
+    return `<table class="data"><tr><th>Herb or supplement</th><th>Medicine</th><th>Risk</th><th>Effect and evidence</th><th>Advice</th><th></th></tr>${rows}</table>`;
   }
   function showWhy(i) {
     const r = state.results[i];
@@ -167,7 +282,7 @@
       h("h2", {}, "Open data explorer"),
       h("p", { class: "hint" }, "Ask open datasets live: LOTUS (natural products, on Wikidata) lists compounds found in the plant, and PubChem gives each compound's chemistry. Needs an internet connection; if it fails, the agent uses its built-in list."),
       h("label", { for: "dataHerb" }, "Herb"),
-      (() => { const s = h("select", { id: "dataHerb" }, ...M.HERBS.map((x) => h("option", { value: x.id }, `${x.common} (${x.latin})`))); return s; })(),
+      (() => { const s = h("select", { id: "dataHerb" }, ...M.HERBS.filter((x) => x.latin).map((x) => h("option", { value: x.id }, `${x.common} (${x.latin})`))); return s; })(),
       h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: runData }, "Query LOTUS / Wikidata"),
         h("button", { class: "btn3d alt", type: "button", onclick: runPubChem }, "Look up first compound in PubChem")),
       h("div", { id: "dataOut" }),
@@ -219,13 +334,13 @@
 
   /* ---------- 4. Liver safety ---------- */
   function renderLiver(p) {
-    const list = M.HERBS.filter((x) => x.liver);
+    const list = visible().filter((x) => x.liver);
     const rows = list.map((x) => `<tr><td>${esc(x.common)}</td><td>${esc(x.note)}</td><td>${link(M.urls.livertox(x.common), "LiverTox")}</td></tr>`).join("");
     const html = `<table class="data"><tr><th>Herb</th><th>What has been reported</th><th>Source</th></tr>${rows}</table>
       <div class="result amber"><p><b>Warning signs to ask about:</b> yellow skin or eyes, dark urine, pale stools, itching, tiredness or pain under the right ribs. Stop the product and check liver blood tests.</p>
       <p><b>Higher-risk situations:</b> using several products at once, alcohol, existing liver disease, and medicines such as methotrexate or regular paracetamol.</p></div>`;
     p.append(h("div", { class: "card" }, h("h2", {}, "Liver safety (herb-induced liver injury)"),
-      h("p", { class: "hint" }, "Herbal and dietary supplements are a growing cause of drug-induced liver injury. These herbs in the teaching set have liver-injury reports."),
+      h("p", { class: "hint" }, "Herbal and dietary supplements are a growing cause of drug-induced liver injury. These herbs and supplements in the teaching set have liver-injury reports."),
       h("div", { html })));
     Core.trace("Act", `${list.length} herbs with liver-injury reports listed.`, "check");
     Core.addReport("Liver safety", html);
@@ -290,14 +405,19 @@
       action: () => { state.results = M.checkAll(["sjw", "turmeric"], ["tacrolimus", "warfarin", "amlodipine"], { lowDose: false, shortUse: false }); Core.open("leaflet"); } },
     { module: "symptoms", title: "Symptom advisor (Mr Ali)", text: "Mr Ali, 55, sleeps badly and has aching knees. He takes warfarin. The agent finds no warning signs, suggests valerian for sleep, and crosses out chamomile and turmeric because they may increase bleeding with warfarin. Each herb shows an honest evidence grade.",
       action: () => { tick(["sleep", "joints"], "symx"); tick(["warfarin"], "smdx"); runSymptoms(); } },
+    { module: "supps", title: "Supplements (Mrs Evans)", text: "Mrs Evans, 66, takes levothyroxine, ramipril and warfarin, and buys calcium, vitamin D, a potassium supplement and a multivitamin. Potassium with ramipril and the multivitamin's vitamin K with warfarin are flagged first. Calcium with levothyroxine is not a 'never': it just needs spacing. The agent also spots that she doubles up on vitamin D and calcium.",
+      action: () => { state.suppTab = "check"; state.supps = ["calcium", "vitd", "potassium", "multi"]; state.suppDrugs = ["levothyroxine", "ramipril", "warfarin"]; Core.open("supps"); runSuppCheck(); } },
+    { module: "supps", title: "When to take them", text: "The timetable puts levothyroxine first thing and calcium at least 4 hours later. Supplements with a high-risk clash are left out and marked 'check first'. Everything is a suggestion to confirm with a pharmacist.",
+      action: () => { state.suppTab = "when"; Core.open("supps"); runTimetable(); } },
     { module: "roi", title: "Return on investment", text: "Press 'Calculate ROI'. With the example numbers the ROI is about 86% over three years, paying back about 17 months after go-live.",
       action: () => $("#roiRun").click() },
   ];
 
   Core.init({
     modules: [
-      { id: "find", icon: "🔎", label: "Find a herb", desc: "Any name, any language", render: renderFind },
+      { id: "find", icon: "🔎", label: "Find a herb or supplement", desc: "Any name, any language", render: renderFind },
       { id: "symptoms", icon: "🩺", label: "Symptom advisor", desc: "Symptoms to herbs, safely", render: renderSymptoms, color: "#8E44AD" },
+      { id: "supps", icon: "💊", label: "Supplements", desc: "What, when, buying safely", render: renderSupps, color: "#1F6FB2" },
       { id: "check", icon: "⚖️", label: "Interaction checker", desc: "Documented or predicted", render: renderCheck, color: "#2A9D8F" },
       { id: "data", icon: "🌐", label: "Open data explorer", desc: "LOTUS, Wikidata, PubChem", render: renderData, color: "#6C5B9E" },
       { id: "liver", icon: "🫀", label: "Liver safety", desc: "Injury reports", render: renderLiver, color: "#B9770E" },

@@ -50,4 +50,7 @@ assert.strictEqual(M.suggest({ symptoms: ["joints"] }).groups[0].items[0].ok, tr
 assert.ok(!M.wikidataLotusQuery('Bad" } DROP').includes('"Bad" }'));
 assert.ok(M.urls.wikidata("Hypericum perforatum").startsWith("https://query.wikidata.org/sparql"));
 
+// v1.1.0: new curated pair, and supplements are typed so screens can tell them apart
+assert.strictEqual(M.checkPair(H("liquorice"), D("bendroflumethiazide")).level, "High");
+assert.ok(M.HERBS.every((x) => x.type === "herb" || x.type === "supplement"));
 console.log("HerbLink: all model tests passed");

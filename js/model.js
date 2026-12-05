@@ -79,10 +79,107 @@
     { id: "sawpalmetto", common: "Saw palmetto", latin: "Serenoa repens", aliases: ["sabal"],
       constituents: ["beta-sitosterol", "lauric acid"], flags: {}, liver: false,
       uses: "Prostate symptoms", note: "Few important interactions found in human studies." },
+
+    /* ---------- supplements (v1.1.0) ----------
+     * Vitamins, minerals and other supplements, added after feedback from a nutritional
+     * therapist that "the tool doesn't consider supplements in full range".
+     * They share the herb record shape so the name finder, interaction checker and leaflet
+     * work on them unchanged. Extra fields:
+     *   type     - "supplement" (herbs are "herb")
+     *   group    - Vitamins / Minerals / Oils and fats / Other (used for grouping on screen)
+     *   latin    - null: not a plant, so it is left out of the LOTUS / Wikidata query
+     *   pubchem  - name used for the PubChem link instead
+     *   contains - nutrients in the product, used to spot "doubling up" across products
+     *   status   - "draft" until a pharmacist has reviewed the entry
+     * New mechanism flags: binds (sticks to some medicines in the gut), vitaminK,
+     * raisesPotassium, statinLike, raisesCalcium, labInterference (upsets blood tests).
+     */
+    { id: "vitd", type: "supplement", group: "Vitamins", common: "Vitamin D", latin: null, pubchem: "cholecalciferol",
+      aliases: ["vit d", "vitamin d3", "colecalciferol", "cholecalciferol", "sunshine vitamin"], constituents: ["colecalciferol"],
+      flags: { raisesCalcium: true }, liver: false, contains: ["vitaminD"], status: "draft",
+      uses: "Bone and muscle health, especially in autumn and winter", note: "High doses over a long time can raise calcium levels, which matters with thiazide water tablets." },
+    { id: "vitk", type: "supplement", group: "Vitamins", common: "Vitamin K", latin: null, pubchem: "phytonadione",
+      aliases: ["vit k", "phytomenadione", "vitamin k1", "vitamin k2", "menaquinone"], constituents: ["phytomenadione"],
+      flags: { vitaminK: true }, liver: false, contains: ["vitaminK"], status: "draft",
+      uses: "Bone health, blood clotting", note: "Works against warfarin. People on warfarin should keep their vitamin K intake steady and tell their anticoagulant clinic about any change." },
+    { id: "vite", type: "supplement", group: "Vitamins", common: "Vitamin E (high dose)", latin: null, pubchem: "alpha-tocopherol",
+      aliases: ["vitamin e", "vit e", "tocopherol", "alpha tocopherol"], constituents: ["alpha-tocopherol"],
+      flags: { bleeding: true }, liver: false, contains: ["vitaminE"], status: "draft",
+      uses: "Antioxidant, skin", note: "High doses may add to bleeding risk with blood thinners." },
+    { id: "vita", type: "supplement", group: "Vitamins", common: "Vitamin A (high dose)", latin: null, pubchem: "retinol",
+      aliases: ["vitamin a", "vit a", "retinol", "retinyl palmitate"], constituents: ["retinol"],
+      flags: {}, liver: true, contains: ["vitaminA"], status: "draft",
+      uses: "Eyesight, skin", note: "Too much over a long time can harm the liver and bones. High doses must be avoided in pregnancy because they can harm the baby." },
+    { id: "b12", type: "supplement", group: "Vitamins", common: "Vitamin B12", latin: null, pubchem: "cyanocobalamin",
+      aliases: ["vit b12", "cobalamin", "cyanocobalamin", "methylcobalamin"], constituents: ["cyanocobalamin"],
+      flags: {}, liver: false, contains: ["vitaminB12"], status: "draft",
+      uses: "Energy and nerves; often low in vegans and older adults", note: "Few important interactions. Metformin and some stomach medicines can lower B12 over time, so a GP may check the level." },
+    { id: "biotin", type: "supplement", group: "Vitamins", common: "Biotin (high dose)", latin: null, pubchem: "biotin",
+      aliases: ["biotin", "vitamin b7", "vitamin h", "hair skin and nails"], constituents: ["biotin"],
+      flags: { labInterference: true }, liver: false, contains: ["biotin"], status: "draft",
+      uses: "Hair, skin and nails", note: "High doses can make some blood test results wrong, including thyroid tests and the troponin test used to check for a heart attack. Tell whoever takes your blood." },
+    { id: "multi", type: "supplement", group: "Vitamins", common: "Multivitamin and minerals", latin: null, pubchem: null,
+      aliases: ["multivitamin", "multi vitamin", "multivitamins", "a to z", "one a day"], constituents: [],
+      flags: { vitaminK: true, binds: true }, liver: false, contains: ["vitaminA", "vitaminD", "vitaminK", "iron", "zinc", "calcium"], status: "draft",
+      uses: "General top-up of vitamins and minerals", note: "Many contain vitamin K (matters with warfarin) and minerals that can stop some medicines being absorbed. Check the label." },
+    { id: "calcium", type: "supplement", group: "Minerals", common: "Calcium", latin: null, pubchem: "calcium carbonate",
+      aliases: ["calcium carbonate", "calcium citrate", "chalk tablets", "calcium and vitamin d"], constituents: ["calcium carbonate"],
+      flags: { binds: true, raisesCalcium: true }, liver: false, contains: ["calcium"], status: "draft",
+      uses: "Bone health, often with vitamin D", note: "Can stick to some medicines in the gut, so less of the medicine is absorbed. Taking them at different times usually solves this." },
+    { id: "iron", type: "supplement", group: "Minerals", common: "Iron", latin: null, pubchem: "ferrous sulfate",
+      aliases: ["ferrous sulphate", "ferrous sulfate", "ferrous fumarate", "ferrous gluconate", "iron tablets"], constituents: ["ferrous sulfate"],
+      flags: { binds: true }, liver: false, contains: ["iron"], status: "draft",
+      uses: "Low iron, tiredness, heavy periods", note: "Can stop some medicines being absorbed; take at a different time. Keep out of reach of children: an iron overdose is dangerous for them." },
+    { id: "magnesium", type: "supplement", group: "Minerals", common: "Magnesium", latin: null, pubchem: "magnesium citrate",
+      aliases: ["magnesium citrate", "magnesium glycinate", "magnesium oxide"], constituents: ["magnesium citrate"],
+      flags: { binds: true }, liver: false, contains: ["magnesium"], status: "draft",
+      uses: "Cramps, sleep, tiredness", note: "Can stop some medicines being absorbed; take at a different time." },
+    { id: "zinc", type: "supplement", group: "Minerals", common: "Zinc", latin: null, pubchem: "zinc gluconate",
+      aliases: ["zinc gluconate", "zinc picolinate"], constituents: ["zinc gluconate"],
+      flags: { binds: true }, liver: false, contains: ["zinc"], status: "draft",
+      uses: "Colds, skin, immune support", note: "Can stop some antibiotics being absorbed; take at a different time." },
+    { id: "potassium", type: "supplement", group: "Minerals", common: "Potassium", latin: null, pubchem: "potassium chloride",
+      aliases: ["potassium chloride", "potassium citrate", "lo salt", "low salt substitute"], constituents: ["potassium chloride"],
+      flags: { raisesPotassium: true }, liver: false, contains: ["potassium"], status: "draft",
+      uses: "Cramps, 'low salt' cooking", note: "Potassium supplements and potassium-based salt substitutes can push potassium dangerously high with some blood pressure and heart medicines." },
+    { id: "fishoil", type: "supplement", group: "Oils and fats", common: "Fish oil (omega-3)", latin: null, pubchem: "eicosapentaenoic acid",
+      aliases: ["fish oil", "omega 3", "omega-3", "omega three", "epa", "dha", "krill oil"], constituents: ["eicosapentaenoic acid", "docosahexaenoic acid"],
+      flags: { bleeding: true }, liver: false, contains: ["omega3"], status: "draft",
+      uses: "Heart health, joints", note: "High doses may add slightly to bleeding risk with blood thinners." },
+    { id: "codliver", type: "supplement", group: "Oils and fats", common: "Cod liver oil", latin: null, pubchem: "eicosapentaenoic acid",
+      aliases: ["cod liver", "cod-liver oil"], constituents: ["eicosapentaenoic acid", "retinol"],
+      flags: { bleeding: true }, liver: false, contains: ["vitaminA", "vitaminD", "omega3"], status: "draft",
+      uses: "Joints, heart health, vitamin D", note: "Contains vitamins A and D as well as omega-3, so it is easy to double up with a multivitamin. Not advised in pregnancy because of the vitamin A." },
+    { id: "redyeast", type: "supplement", group: "Other", common: "Red yeast rice", latin: null, pubchem: "lovastatin",
+      aliases: ["red yeast", "monascus", "hong qu"], constituents: ["monacolin K"],
+      flags: { statinLike: true }, liver: true, contains: [], status: "draft",
+      uses: "Lowering cholesterol 'naturally'", note: "Naturally contains monacolin K, the same chemical as the statin medicine lovastatin. Taking it with a statin doubles up and raises the risk of muscle damage. Liver injury has been reported." },
+    { id: "coq10", type: "supplement", group: "Other", common: "Coenzyme Q10", latin: null, pubchem: "ubidecarenone",
+      aliases: ["coq10", "co q10", "ubiquinone", "ubiquinol", "co-enzyme q10"], constituents: ["ubidecarenone"],
+      flags: {}, liver: false, contains: [], status: "draft",
+      uses: "Energy; sometimes taken for muscle aches on statins", note: "Reports suggest it may lower the effect of warfarin." },
+    { id: "melatonin", type: "supplement", group: "Other", common: "Melatonin", latin: null, pubchem: "melatonin",
+      aliases: ["melatonin", "sleep hormone"], constituents: ["melatonin"],
+      flags: { sedative: true }, liver: false, contains: [], status: "draft",
+      uses: "Sleep, jet lag", note: "Prescription-only in the UK, but often bought online from abroad. Adds to drowsiness with sleeping tablets and alcohol." },
+    { id: "fivehtp", type: "supplement", group: "Other", common: "5-HTP", latin: null, pubchem: "5-hydroxytryptophan",
+      aliases: ["5htp", "5 htp", "5-hydroxytryptophan", "griffonia"], constituents: ["5-hydroxytryptophan"],
+      flags: { serotonergic: true }, liver: false, contains: [], status: "draft",
+      uses: "Mood, sleep", note: "Raises serotonin. With antidepressants it can cause serotonin syndrome (agitation, fever, shaking)." },
+    { id: "glucosamine", type: "supplement", group: "Other", common: "Glucosamine", latin: null, pubchem: "glucosamine",
+      aliases: ["glucosamine sulphate", "glucosamine sulfate", "glucosamine and chondroitin"], constituents: ["glucosamine"],
+      flags: {}, liver: false, contains: [], status: "draft",
+      uses: "Joint pain", note: "Raised INR (thinner blood) has been reported in people taking warfarin." },
+    { id: "probiotics", type: "supplement", group: "Other", common: "Probiotics", latin: null, pubchem: null,
+      aliases: ["probiotic", "live bacteria", "lactobacillus", "bifidobacterium"], constituents: [],
+      flags: {}, liver: false, contains: [], status: "draft",
+      uses: "Digestion, after antibiotics", note: "Generally safe for most people. People with a very weak immune system (for example after a transplant or during chemotherapy) should ask their specialist first." },
   ];
+  // Every record gets a type, so screens can tell herbs from supplements.
+  HERBS.forEach((x) => { if (!x.type) x.type = "herb"; });
 
   const DRUGS = [
-    { id: "warfarin", name: "Warfarin", f: { cyp: true, nti: true, bleeding: true } },
+    { id: "warfarin", name: "Warfarin", f: { cyp: true, nti: true, bleeding: true, vitKSensitive: true } },
     { id: "apixaban", name: "Apixaban", f: { cyp: true, pgp: true, bleeding: true } },
     { id: "rivaroxaban", name: "Rivaroxaban", f: { cyp: true, pgp: true, bleeding: true } },
     { id: "aspirin", name: "Aspirin (low dose)", f: { bleeding: true } },
@@ -93,12 +190,12 @@
     { id: "sertraline", name: "Sertraline", f: { serotonergic: true } },
     { id: "fluoxetine", name: "Fluoxetine", f: { serotonergic: true, cyp2d6: true } },
     { id: "coc", name: "Combined oral contraceptive", f: { cyp: true } },
-    { id: "simvastatin", name: "Simvastatin", f: { cyp: true } },
+    { id: "simvastatin", name: "Simvastatin", f: { cyp: true, statin: true } },
     { id: "amlodipine", name: "Amlodipine", f: { cyp: true } },
     { id: "metformin", name: "Metformin", f: { glucose: true } },
     { id: "gliclazide", name: "Gliclazide", f: { glucose: true } },
     { id: "insulin", name: "Insulin", f: { glucose: true } },
-    { id: "levothyroxine", name: "Levothyroxine", f: { thyroid: true } },
+    { id: "levothyroxine", name: "Levothyroxine", f: { thyroid: true, absorptionSensitive: true } },
     { id: "diazepam", name: "Diazepam", f: { cyp: true, sedative: true } },
     { id: "zopiclone", name: "Zopiclone", f: { cyp: true, sedative: true } },
     { id: "furosemide", name: "Furosemide", f: { potassiumSensitive: true } },
@@ -108,6 +205,15 @@
     { id: "codeine", name: "Codeine", f: { cyp2d6: true, sedative: true } },
     { id: "tamoxifen", name: "Tamoxifen", f: { cyp2d6: true, cyp: true } },
     { id: "alcohol", name: "Alcohol", f: { sedative: true, liver: true } },
+    // Added in v1.1.0 for the supplements module.
+    { id: "ciprofloxacin", name: "Ciprofloxacin (antibiotic)", f: { absorptionSensitive: true } },
+    { id: "doxycycline", name: "Doxycycline (antibiotic)", f: { absorptionSensitive: true } },
+    { id: "alendronic", name: "Alendronic acid (bone medicine)", f: { absorptionSensitive: true } },
+    { id: "ramipril", name: "Ramipril", f: { raisesPotassium: true } },
+    { id: "losartan", name: "Losartan", f: { raisesPotassium: true } },
+    { id: "spironolactone", name: "Spironolactone", f: { raisesPotassium: true } },
+    { id: "bendroflumethiazide", name: "Bendroflumethiazide (water tablet)", f: { raisesCalcium: true, potassiumSensitive: true } },
+    { id: "atorvastatin", name: "Atorvastatin", f: { cyp: true, statin: true } },
   ];
 
   // Herb-drug pairs reported in the literature (level + plain-English effect + advice).
@@ -154,7 +260,35 @@
     "fenugreek|gliclazide": ["theoretical", "May add to blood-sugar lowering", "Monitor blood sugar"],
     "fenugreek|insulin": ["theoretical", "May add to blood-sugar lowering", "Monitor blood sugar"],
     "ginger|warfarin": ["theoretical", "Weak evidence of extra bleeding at high doses", "Monitor INR if high dose"],
+    // Supplements (v1.1.0, draft pending pharmacist review)
+    "vitk|warfarin": ["documented", "Vitamin K works against warfarin (INR falls); clot risk", "Avoid changing how much you take; keep it steady and tell your anticoagulant clinic"],
+    "multi|warfarin": ["documented", "Vitamin K in many multivitamins can lower warfarin's effect", "Avoid switching products; keep it steady and tell your anticoagulant clinic"],
+    "potassium|ramipril": ["documented", "Potassium can build up to dangerous levels (affects heart rhythm)", "Avoid unless a doctor prescribed it; potassium blood tests are needed"],
+    "potassium|losartan": ["documented", "Potassium can build up to dangerous levels (affects heart rhythm)", "Avoid unless a doctor prescribed it; potassium blood tests are needed"],
+    "potassium|spironolactone": ["documented", "Potassium can build up to dangerous levels (affects heart rhythm)", "Avoid unless a doctor prescribed it; potassium blood tests are needed"],
+    "redyeast|simvastatin": ["documented", "Doubles up on the statin effect; higher risk of muscle damage", "Avoid taking both"],
+    "redyeast|atorvastatin": ["documented", "Doubles up on the statin effect; higher risk of muscle damage", "Avoid taking both"],
+    "fivehtp|sertraline": ["documented", "Serotonin syndrome risk (product warnings)", "Avoid"],
+    "fivehtp|fluoxetine": ["documented", "Serotonin syndrome risk (product warnings)", "Avoid"],
+    "fishoil|warfarin": ["case reports", "Possible extra bleeding at high doses", "Monitor INR and tell your anticoagulant clinic"],
+    "codliver|warfarin": ["case reports", "Possible extra bleeding at high doses", "Monitor INR and tell your anticoagulant clinic"],
+    "vite|warfarin": ["case reports", "Extra bleeding risk at high doses", "Monitor INR; high doses are best avoided"],
+    "coq10|warfarin": ["case reports", "Lower warfarin effect reported", "Monitor INR"],
+    "glucosamine|warfarin": ["case reports", "Higher INR / bleeding reported", "Monitor INR"],
+    "melatonin|zopiclone": ["theoretical", "More drowsiness", "Avoid combining"],
+    "melatonin|diazepam": ["theoretical", "More drowsiness", "Avoid combining"],
+    "melatonin|alcohol": ["theoretical", "More drowsiness", "Avoid combining"],
+    "vitd|bendroflumethiazide": ["case reports", "Calcium level can rise too high", "Ask your pharmacist; a calcium blood test may be needed if taken long term"],
+    "liquorice|bendroflumethiazide": ["documented", "Extra potassium loss", "Avoid regular use; check potassium"],
+    "calcium|bendroflumethiazide": ["case reports", "Calcium level can rise too high", "Ask your pharmacist; a calcium blood test may be needed if taken long term"],
   };
+  // Absorption ("space them apart") pairs: minerals that stick to these medicines in the gut.
+  // Generated from one list so the wording stays the same everywhere.
+  [["levothyroxine", "thyroid medicine"], ["ciprofloxacin", "antibiotic"], ["doxycycline", "antibiotic"], ["alendronic", "bone medicine"]]
+    .forEach(([drug, what]) => ["calcium", "iron", "magnesium", "zinc", "multi"].forEach((sup) => {
+      if (sup === "zinc" && (drug === "levothyroxine" || drug === "alendronic")) return; // not in the curated list
+      DOCUMENTED[sup + "|" + drug] = ["documented", `Less ${what} is absorbed, so it may work less well`, "Space them apart (see 'When to take them')"];
+    }));
 
   const norm = (s) => String(s || "").toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' -]/g, " ").replace(/\s+/g, " ").trim();
 
@@ -167,13 +301,13 @@
     return d[m][n];
   }
 
-  /** Name resolver: common, Latin, Indian, Chinese and misspelt names -> herb record. */
+  /** Name resolver: common, Latin, Indian, Chinese and misspelt names -> herb or supplement record. */
   function resolveHerb(query) {
     const q = norm(query);
     if (!q) return null;
     let best = null, bestScore = Infinity;
     HERBS.forEach((hb) => {
-      const names = [hb.common, hb.latin, ...hb.aliases].map(norm);
+      const names = [hb.common, hb.latin, ...hb.aliases].filter(Boolean).map(norm); // supplements have no Latin name
       names.forEach((n) => {
         let s;
         if (n === q) s = 0;
@@ -190,13 +324,17 @@
   const IX_MODEL = {
     b0: -2.0,
     w: { induce: 1.10, substrate: 0.85, inhibit: 0.90, nti: 0.95, bleeding: 0.90, serotonin: 1.0, sedation: 0.70,
-         glucose: 0.60, potassium: 0.85, liver: 0.65, immune: 0.50, thyroid: 0.50, documented: 0.70, lowDose: -0.45, shortUse: -0.30 },
+         glucose: 0.60, potassium: 0.85, liver: 0.65, immune: 0.50, thyroid: 0.50, documented: 0.70, lowDose: -0.45, shortUse: -0.30,
+         // supplement mechanisms (v1.1.0); illustrative like the others
+         absorb: 0.50, vitK: 1.00, potassiumUp: 1.00, statinDouble: 1.00, calciumUp: 0.60 },
     labels: {
       induce: "Herb speeds up clearance (CYP3A4 / P-gp)", substrate: "Drug is cleared by CYP3A4 / P-gp", inhibit: "Herb blocks the enzyme that clears the drug",
       nti: "Narrow therapeutic index drug", bleeding: "Both affect bleeding", serotonin: "Both raise serotonin", sedation: "Both cause drowsiness",
       glucose: "Both lower blood sugar", potassium: "Herb lowers potassium; drug is potassium-sensitive", liver: "Both can strain the liver",
       immune: "Herb may stimulate the immune system", thyroid: "Herb affects thyroid hormone", documented: "Documented clinical reports",
       lowDose: "Low daily dose", shortUse: "Short planned use (under 2 weeks)",
+      absorb: "Mineral sticks to the medicine in the gut (less absorbed)", vitK: "Vitamin K works against warfarin",
+      potassiumUp: "Both raise potassium", statinDouble: "Contains a statin-like chemical", calciumUp: "Both can raise calcium",
     },
   };
 
@@ -215,7 +353,14 @@
     x.liver = herb.liver && D.liver ? 1 : 0;
     x.immune = H.immuneStim && D.immunosuppressant ? 1 : 0;
     x.thyroid = H.thyroid && D.thyroid ? 1 : 0;
-    const anyMech = x.induce || x.inhibit || x.bleeding || x.serotonin || x.sedation || x.glucose || x.potassium || x.liver || x.immune || x.thyroid;
+    // supplement mechanisms
+    x.absorb = H.binds && D.absorptionSensitive ? 1 : 0;
+    x.vitK = H.vitaminK && D.vitKSensitive ? 1 : 0;
+    x.potassiumUp = H.raisesPotassium && D.raisesPotassium ? 1 : 0;
+    x.statinDouble = H.statinLike && D.statin ? 1 : 0;
+    x.calciumUp = H.raisesCalcium && D.raisesCalcium ? 1 : 0;
+    const anyMech = x.induce || x.inhibit || x.bleeding || x.serotonin || x.sedation || x.glucose || x.potassium || x.liver || x.immune || x.thyroid ||
+      x.absorb || x.vitK || x.potassiumUp || x.statinDouble || x.calciumUp;
     x.nti = D.nti && anyMech ? 1 : 0;           // narrow margin only matters if there is a mechanism
     x.documented = DOCUMENTED[herb.id + "|" + drug.id] && DOCUMENTED[herb.id + "|" + drug.id][0] !== "theoretical" ? 1 : 0;
     x.lowDose = opts && opts.lowDose && anyMech ? 1 : 0;
@@ -242,6 +387,8 @@
       effect: doc ? doc[1] : anyMech ? contributions.filter((c) => c.value > 0).map((c) => c.label).join("; ") : "No interaction expected from current data",
       advice: doc ? doc[2] : level === "High" ? "Pharmacist review before use" : level === "Moderate" ? "Use with caution and monitor" : "Record the herb in the medicines list",
       pharmacistFlag, ruleOverride, contributions,
+      // Absorption clashes are usually solved by timing, so the screen shows "Space them apart".
+      spaceApart: !!x.absorb,
     };
   }
 
