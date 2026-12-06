@@ -481,9 +481,23 @@
       action: () => { state.suppTab = "when"; Core.open("supps"); runTimetable(); } },
     { module: "teas", title: "Herbal tea finder", text: "Type a problem in everyday words, such as 'constipation'. The agent shows the warning signs that mean 'see your GP', then ranks popular teas by evidence: senna has a strong score for short-term use, and each tea says how to make it, who should avoid it and where to compare prices.",
       action: () => { $("#teaQ").value = "constipation"; runTeas(); } },
+    { module: "blood", title: "My blood test results", text: "Upload a PDF or photo of a blood test report, or type the numbers. Everything stays on this device. This made-up example: on warfarin, with a raised ALT and an INR of 3.6. Each result is explained in plain English with what to do next.",
+      action: () => { if (bloodUI) bloodUI.example(); } },
     { module: "roi", title: "Return on investment", text: "Press 'Calculate ROI'. With the example numbers the ROI is about 86% over three years, paying back about 17 months after go-live.",
       action: () => $("#roiRun").click() },
   ];
+
+
+  /* ---------- My blood test results (shared reader in js/bloodtests.js; everything stays in the browser) ---------- */
+  let bloodUI = null;
+  function renderBlood(p) {
+    const card = h("div", { class: "card" });
+    const root = document.createElement("div");
+    root.style.setProperty("--bt-accent", "#B03A2E");
+    card.append(root);
+    p.append(card);
+    bloodUI = window.BloodTests.mount(root, { app: "herblink", onTrace: (step, text, kind) => Core.trace(step, text, kind) });
+  }
 
   Core.init({
     modules: [
@@ -496,6 +510,7 @@
       { id: "liver", icon: "🫀", label: "Liver safety", desc: "Injury reports", render: renderLiver, color: "#B9770E" },
       { id: "leaflet", icon: "📄", label: "Patient leaflet", desc: "Plain English", render: renderLeaflet, color: "#1E8449" },
       { id: "report", icon: "🟨", label: "Yellow Card", desc: "Report side effects", render: renderReport, color: "#34495E" },
+      { id: "blood", icon: "🩸", label: "My blood test results", desc: "Upload or type, explained simply", render: renderBlood, color: "#B03A2E" },
       { id: "roi", icon: "💷", label: "ROI calculator", desc: "Costs and savings", render: renderROI, color: "#E76F51" },
     ],
     tour,
