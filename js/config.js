@@ -1,7 +1,7 @@
 /* config.js - settings the app owner can change without touching the code. */
 window.APP_CONFIG = {
   appName: "HerbLink",
-  version: "1.1.0",
+  version: "1.2.0",
   // Show supplement entries that a pharmacist has not yet reviewed (marked "DRAFT").
   // Set to false for any real-world pilot.
   showDraftContent: true,

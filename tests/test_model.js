@@ -54,3 +54,30 @@ assert.ok(M.urls.wikidata("Hypericum perforatum").startsWith("https://query.wiki
 assert.strictEqual(M.checkPair(H("liquorice"), D("bendroflumethiazide")).level, "High");
 assert.ok(M.HERBS.every((x) => x.type === "herb" || x.type === "supplement"));
 console.log("HerbLink: all model tests passed");
+
+// Herbal tea finder: everyday words, spelling mistakes and tea names
+const T = require("../js/teas.js");
+assert.strictEqual(T.resolve("constipation").item.id, "constipation");
+assert.strictEqual(T.resolve("I'm bunged up").item.id, "constipation");
+assert.strictEqual(T.resolve("constipaton").item.id, "constipation");
+assert.strictEqual(T.resolve("chamomile").item.id, "chamomile");
+assert.strictEqual(T.resolve("xyzzy"), null);
+// Constipation: senna is first with the strongest score, and warning signs are present
+const tc = T.findTeas("constipation", {});
+assert.strictEqual(tc.items[0].tea.id, "senna");
+assert.strictEqual(tc.items[0].score, 5);
+assert.ok(tc.problem.flags.length >= 3);
+// Senna is crossed out with digoxin and in pregnancy; liquorice crossed out with furosemide
+assert.strictEqual(T.findTeas("constipation", { drugs: ["digoxin"] }).items.find((i) => i.tea.id === "senna").ok, false);
+assert.strictEqual(T.findTeas("constipation", { pregnant: true }).items.find((i) => i.tea.id === "senna").ok, false);
+assert.strictEqual(T.findTeas("cough", { drugs: ["furosemide"] }).items.find((i) => i.tea.id === "liquorice").ok, false);
+// Chamomile with warfarin is crossed out (matches the interaction checker); ginger with warfarin is only a caution
+const ts = T.findTeas("stress", { drugs: ["warfarin"] });
+assert.strictEqual(ts.items.find((i) => i.tea.id === "chamomile").ok, false);
+const tn = T.findTeas("nausea", { drugs: ["warfarin"] }).items.find((i) => i.tea.id === "ginger");
+assert.strictEqual(tn.ok, true); assert.ok(tn.cautions.length === 1);
+// Detox: no tea is suggested; every score is 1 to 5; every tea has shop links with no tracking codes
+assert.strictEqual(T.findTeas("detox").items.length, 0);
+T.TEAS.forEach((t) => t.uses.forEach((u) => assert.ok(u.score >= 1 && u.score <= 5 && T.PROBLEMS.some((p) => p.id === u.p), t.id)));
+T.TEAS.forEach((t) => T.shopLinks(t).forEach((l) => assert.ok(l.url.startsWith("https://") && !/tag=|affiliate/i.test(l.url))));
+console.log("HerbLink: tea finder tests passed");

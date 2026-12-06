@@ -219,6 +219,76 @@
     Core.trace("Act", "Showed the buying-safely checklist (official sources only).", "check");
   }
 
+  /* ---------- 2c. Herbal tea finder ---------- */
+  const T = window.HLTeas;
+  const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+  const scoreColour = (n) => (n >= 4 ? "green" : n === 3 ? "amber" : n === 2 ? "amber" : "red");
+  function renderTeas(p) {
+    const drugBoxes = h("div", { class: "grid2" }, ...M.DRUGS.map((x) => h("label", { class: "check" }, h("input", { type: "checkbox", value: x.id, class: "tdx" }), x.name)));
+    p.append(h("div", { class: "card" },
+      h("h2", {}, "Herbal tea finder"),
+      h("p", { class: "hint" }, "Type a problem in your own words, for example 'constipation', 'bloated' or 'can't sleep', or the name of a tea. The agent shows warning signs first, then popular herbal teas with an evidence score, how to make them, who should avoid them and where to compare prices."),
+      h("input", { type: "text", id: "teaQ", "aria-label": "Problem or tea name", placeholder: "e.g. constipation, bloating, sore throat, chamomile",
+        onkeydown: (e) => { if (e.key === "Enter") runTeas(); } }),
+      h("details", { class: "tea-me" },
+        h("summary", {}, "Make it safer for me (optional): pregnancy, age and medicines"),
+        h("label", { class: "check" }, h("input", { type: "checkbox", id: "teaPreg" }), "Pregnant or breastfeeding"),
+        h("label", { class: "check" }, h("input", { type: "checkbox", id: "teaU18" }), "Under 18"),
+        h("p", { class: "hint" }, "Prescribed medicines you take:"), drugBoxes),
+      h("div", { class: "row" }, h("button", { class: "btn3d", type: "button", onclick: runTeas }, "Find teas")),
+      h("div", { id: "teaOut" }),
+      h("h3", {}, "How to read the evidence score"),
+      h("p", { class: "hint", html: [5, 4, 3, 2, 1].map((n) => `<b>${stars(n)} ${T.SCORE_LABEL[n]}</b>`).join(" · ") }),
+      h("p", { class: "hint" }, "Strong: accepted by regulators and backed by good trials. Good: several trials or a review show it helps. Some: a few small trials, or the good evidence is for capsules rather than tea. Traditional: long use recognised in EU herbal monographs, but few trials. Weak: little or no good evidence."),
+      h("p", { class: "hint", html: "Problems covered: " + T.PROBLEMS.map((x) => esc(x.label)).join(" · ") })));
+  }
+  function teaCard(it) {
+    const t = it.tea;
+    const shops = it.shops.map((s) => link(s.url, s.label)).join(" · ");
+    return `<div style="border-top:1px dashed #ccd;padding:10px 0;${it.ok ? "" : "opacity:.75"}">
+      <b>${it.ok ? "🍵" : "⛔"} ${esc(t.name)}</b> <i>(${esc(t.latin)})</i>
+      &nbsp;<span class="pill ${scoreColour(it.score)}" title="Evidence score ${it.score} out of 5">${stars(it.score)} ${esc(it.label)}</span>
+      ${it.ok ? (it.cautions.length ? ' <span class="pill amber">Check with pharmacist</span>' : "") : ' <span class="pill red">Not suitable for you</span>'}
+      <div>${esc(it.says)}</div>
+      ${it.why.length ? `<ul>${it.why.map((w) => `<li><b>${esc(w)}</b></li>`).join("")}</ul>` : ""}
+      ${it.cautions.length ? `<ul>${it.cautions.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+      <div class="hint"><b>How to make it:</b> ${esc(t.brew)}${t.maxDays ? ` Do not use for more than ${t.maxDays} days without advice.` : ""}</div>
+      <div class="hint"><b>Avoid if:</b> ${t.avoid.map(esc).join("; ")}. <b>Side effects:</b> ${esc(t.side)}</div>
+      <div class="hint"><b>Where to get it:</b> ${esc(t.find)}. ${shops}</div>
+      <div class="hint">${link(t.nccih, "What the research says (NCCIH)")} · ${link(it.research, "Latest studies (PubMed)")}</div></div>`;
+  }
+  function runTeas() {
+    const q = $("#teaQ").value;
+    const person = { pregnant: $("#teaPreg").checked, under18: $("#teaU18").checked, drugs: [...document.querySelectorAll(".tdx:checked")].map((i) => i.value) };
+    Core.trace("Perceive", `Typed: "${q}"; ${person.drugs.length} medicine(s)${person.pregnant ? ", pregnant or breastfeeding" : ""}${person.under18 ? ", under 18" : ""}.`);
+    const r = T.findTeas(q, person);
+    const out = $("#teaOut");
+    if (!r.found) {
+      out.innerHTML = `<div class="result amber">No match in the tea list. The agent does not guess: try other words (for example 'bloated' or 'sore throat') or ask a pharmacist.</div>`;
+      Core.trace("Check", "No confident match: agent says it has no evidence to show.", "alert");
+      return;
+    }
+    let html = "";
+    if (r.kind === "problem") {
+      const pr = r.problem;
+      Core.trace("Plan", `Understood as "${pr.label}" (matched "${r.matched}"). Show warning signs, then rank teas by safety and evidence.`);
+      html += `<div class="result"><h3>${esc(pr.label)}</h3>`;
+      if (pr.flags.length) html += `<div class="result red" role="note"><b>See your GP, pharmacist or NHS 111 instead of using tea if:</b><ul>${pr.flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></div>`;
+      html += `<p><b>First things to try:</b> ${esc(pr.tip)}</p>`;
+      if (pr.noTeas || !r.items.length) html += `<p class="hint">No tea is suggested for this, because there is no good evidence that one helps.</p>`;
+      html += r.items.map(teaCard).join("") + `</div>`;
+    } else {
+      Core.trace("Plan", `Understood as the tea "${r.tea.name}". Show what it is used for and how strong the evidence is.`);
+      html += `<div class="result"><h3>${esc(r.tea.name)}: what it is used for</h3>${r.items.map((it) => `<p class="hint" style="margin:6px 0 0"><b>For: ${esc((T.PROBLEMS.find((x) => x.id === it.problem) || {}).label)}</b></p>` + teaCard(it)).join("")}</div>`;
+    }
+    html += `<p class="hint">Where to buy: herbal teas are sold in supermarkets, pharmacies and health shops. If a tea is sold to treat a problem (for example senna), look for a THR or PL number on the pack. Own-brand supermarket teas and loose-leaf packs are often the cheapest: compare the price per tea bag. HerbLink does not name shops or brands and earns nothing from the price search. Tell your pharmacist about any herbal tea you drink regularly.</p>`;
+    out.innerHTML = html;
+    const ok = r.items.filter((i) => i.ok).length;
+    Core.trace("Check", `${ok} tea(s) suitable; ${r.items.length - ok} crossed out for this person.`, r.items.length - ok ? "alert" : "check");
+    Core.trace("Explain", "Each tea shows its evidence score, who should avoid it, any clash with medicines and where to compare prices.", "check");
+    Core.addReport("Herbal tea finder: " + q, out.innerHTML);
+  }
+
   /* ---------- 2b. Interaction checker ---------- */
   function renderCheck(p) {
     const box = (list) => h("div", { class: "grid2" }, ...list.map((x) => h("label", { class: "check" },
@@ -409,6 +479,8 @@
       action: () => { state.suppTab = "check"; state.supps = ["calcium", "vitd", "potassium", "multi"]; state.suppDrugs = ["levothyroxine", "ramipril", "warfarin"]; Core.open("supps"); runSuppCheck(); } },
     { module: "supps", title: "When to take them", text: "The timetable puts levothyroxine first thing and calcium at least 4 hours later. Supplements with a high-risk clash are left out and marked 'check first'. Everything is a suggestion to confirm with a pharmacist.",
       action: () => { state.suppTab = "when"; Core.open("supps"); runTimetable(); } },
+    { module: "teas", title: "Herbal tea finder", text: "Type a problem in everyday words, such as 'constipation'. The agent shows the warning signs that mean 'see your GP', then ranks popular teas by evidence: senna has a strong score for short-term use, and each tea says how to make it, who should avoid it and where to compare prices.",
+      action: () => { $("#teaQ").value = "constipation"; runTeas(); } },
     { module: "roi", title: "Return on investment", text: "Press 'Calculate ROI'. With the example numbers the ROI is about 86% over three years, paying back about 17 months after go-live.",
       action: () => $("#roiRun").click() },
   ];
@@ -418,6 +490,7 @@
       { id: "find", icon: "🔎", label: "Find a herb or supplement", desc: "Any name, any language", render: renderFind },
       { id: "symptoms", icon: "🩺", label: "Symptom advisor", desc: "Symptoms to herbs, safely", render: renderSymptoms, color: "#8E44AD" },
       { id: "supps", icon: "💊", label: "Supplements", desc: "What, when, buying safely", render: renderSupps, color: "#1F6FB2" },
+      { id: "teas", icon: "🍵", label: "Herbal tea finder", desc: "Which tea for what", render: renderTeas, color: "#7A9E3B" },
       { id: "check", icon: "⚖️", label: "Interaction checker", desc: "Documented or predicted", render: renderCheck, color: "#2A9D8F" },
       { id: "data", icon: "🌐", label: "Open data explorer", desc: "LOTUS, Wikidata, PubChem", render: renderData, color: "#6C5B9E" },
       { id: "liver", icon: "🫀", label: "Liver safety", desc: "Injury reports", render: renderLiver, color: "#B9770E" },
@@ -427,5 +500,5 @@
     ],
     tour,
   });
-  window.HerbLinkApp = { state, runCheck, runFind };
+  window.HerbLinkApp = { state, runCheck, runFind, runTeas };
 })();
