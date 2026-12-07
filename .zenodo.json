@@ -2,7 +2,7 @@
   "title": "HerbLink: AI agent linking herbal medicines to open datasets for safer prescribing (ABH 2027 research prototype)",
   "description": "HerbLink is an AI agent that helps pharmacists and clinicians record herbal products and check them against prescribed medicines. It understands English, Latin, Indian and Chinese names, suggests herbs for common minor symptoms with honest evidence grades and safety checks, connects live to open datasets (LOTUS on Wikidata and PubChem) with links to IMPPAT 2.0, HERB 2.0, LiverTox and ClinicalTrials.gov, scores every herb-medicine pair with an explainable model, labels each result as documented or predicted, and writes a patient leaflet. Research prototype accompanying an ABH 2027 conference paper. Not a medical device.",
   "upload_type": "software",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "license": "MIT",
   "creators": [
     {

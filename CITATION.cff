@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
 title: "HerbLink: AI agent linking herbal medicines to open datasets for safer prescribing"
-version: 1.2.0
-date-released: 2026-12-01
+version: "1.3.0"
+date-released: 2026-12-07
 license: MIT
 repository-code: "https://github.com/Muthuuk/HerbLink"
 url: "https://herblink-0y46.onrender.com"
