@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HerbLink - AI agent linking herbal medicines to open datasets for safer prescribing</title>
+<meta name="description" content="AI agent linking herbal medicines to open datasets for safer prescribing. Research prototype for ABH 2027.">
+<link rel="stylesheet" href="css/style.css">
+<style>:root{--brand:#2E6B3F;--brand-2:#2A9D8F;}</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>🌿 HerbLink</h1>
+    <p>AI agent linking herbal medicines to open datasets for safer prescribing</p>
+  </div>
+  <nav class="top-actions" aria-label="Main actions">
+    <button class="btn3d gold" id="btnTour" type="button">▶ Guided tour</button>
+    <a class="btn3d light" href="guide.html">User guide</a>
+    <button class="btn3d light" id="btnFeedback" type="button">Give feedback</button>
+    <button class="btn3d light" id="btnReport" type="button">Export report</button>
+  </nav>
+</header>
+<div class="banner" role="note"><b>Research prototype.</b> HerbLink is a research prototype for evaluation only. It is not a medical device and its teaching knowledge base is not complete. Always check results with a pharmacist and an authoritative interaction source before making any decision. Anonymous visit counts are collected to see how the app is used (no cookies, no personal data).</div>
+<!-- This app's own guided-tour video (open by default).
+     The video file is stored in this app (media/) and played from the app's own website, so it still plays on
+     NHS and other networks that block YouTube. The YouTube link below stays as a second option. -->
+<details class="tour-video" open style="max-width:820px;margin:12px auto;padding:10px 14px;border:1px solid #cfd8e3;border-radius:10px;background:#fff">
+  <summary style="cursor:pointer;font-weight:600">New here? Watch the HerbLink guided tour</summary>
+  <video controls preload="metadata" playsinline poster="media/herblink-tour-poster.jpg"
+         style="display:block;width:100%;margin-top:10px;border-radius:8px;background:#1b2e4b"
+         aria-label="HerbLink guided tour video">
+    <source src="media/herblink-tour.mp4" type="video/mp4">
+    Your browser cannot play this video. <a href="media/herblink-tour.mp4">Download it</a> instead.
+  </video>
+  <p style="text-align:center;margin:8px 0 0">Prefer YouTube? <a href="https://youtu.be/d29ei6cZndI" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>
+</details>
+<!-- Shared video for all the AI agent apps: why AI agents, their benefits and safety, shown with Trust-Sentinel.
+     The file is stored in media/ and played from this app, so it works on NHS and other networks that block
+     YouTube. preload="none" means it only downloads when the viewer presses play. The YouTube link stays as a
+     second option. -->
+<details class="why-video" style="max-width:820px;margin:12px auto;padding:10px 14px;border:1px solid #cfd8e3;border-radius:10px;background:#fff">
+  <summary style="cursor:pointer;font-weight:600">Watch: Why AI agents? Benefits and safety, with Trust-Sentinel</summary>
+  <video controls preload="none" playsinline poster="media/ai-healthcare-overview-poster.jpg"
+         style="display:block;width:100%;margin-top:10px;border-radius:8px;background:#1b2e4b"
+         aria-label="Why AI agents? Benefits and safety, with Trust-Sentinel">
+    <source src="media/ai-healthcare-overview.mp4" type="video/mp4">
+    Your browser cannot play this video. <a href="media/ai-healthcare-overview.mp4">Download it</a> instead.
+  </video>
+  <p style="text-align:center;margin:8px 0 0">Prefer YouTube? <a href="https://youtu.be/k60rONKJUDI" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>
+</details>
+<main class="layout">
+  <section aria-label="Tools">
+    <div class="tiles" id="tiles"></div>
+    <div id="panel" aria-live="polite"></div>
+  </section>
+  <aside class="trace card" aria-label="Agent trace">
+    <h2>Agent trace</h2>
+    <p class="hint">Every step the agent takes: Perceive, Plan, Act, Check and Explain.</p>
+    <div class="row"><button class="btn3d small light" id="btnClear" type="button">Clear</button></div>
+    <ul class="trace-list" id="trace"></ul>
+  </aside>
+</main>
+<div class="tour hidden" id="tour" role="dialog" aria-label="Guided tour"></div>
+<footer class="foot">HerbLink v1.3.0 · ABH 2027 research prototype · Forti5 Technologies Ltd and CAIDS, UNISA · Open-source (MIT licence) · <a href="https://github.com/Muthuuk/HerbLink">Source code</a> · <a href="https://doi.org/10.5281/zenodo.24733351">DOI 10.5281/zenodo.24733351</a> · <a href="https://colab.research.google.com/github/Muthuuk/HerbLink/blob/main/notebooks/HerbLink_Colab.ipynb" target="_blank" rel="noopener">Colab</a> · <a href="guide.html">User guide</a> · <a href="feedback.html">Feedback</a></footer>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/model.js"></script>
+<script src="js/supplements.js"></script>
+<script src="js/teas.js"></script>
+<script src="js/bloodtests.js"></script>
+<script src="js/app.js"></script>
+<!-- Anonymous usage counting with GoatCounter (goatcounter.com): page visits and button clicks for this app,
+     with no cookies and no personal data. Visits are counted as "herblink/home" and clicks as "herblink/click/<button label>". -->
+<script>
+  window.goatcounter = { path: function (p) { return "herblink" + (p === "/" || p === "/index.html" ? "/home" : p); } };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button, a");
+    if (!b || !window.goatcounter || !window.goatcounter.count) return;
+    var t = (b.innerText || b.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    if (t) window.goatcounter.count({ path: "herblink/click/" + t, title: t, event: true });
+  });
+</script>
+<script data-goatcounter="https://muthu-ai-apps.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
