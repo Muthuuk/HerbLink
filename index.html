@@ -22,15 +22,18 @@
   </nav>
 </header>
 <div class="banner" role="note"><b>Research prototype.</b> HerbLink is a research prototype for evaluation only. It is not a medical device and its teaching knowledge base is not complete. Always check results with a pharmacist and an authoritative interaction source before making any decision. Anonymous visit counts are collected to see how the app is used (no cookies, no personal data).</div>
-<!-- This app's own guided-tour video (open by default). -->
+<!-- This app's own guided-tour video (open by default).
+     The video file is stored in this app (media/) and played from the app's own website, so it still plays on
+     NHS and other networks that block YouTube. The YouTube link below stays as a second option. -->
 <details class="tour-video" open style="max-width:820px;margin:12px auto;padding:10px 14px;border:1px solid #cfd8e3;border-radius:10px;background:#fff">
   <summary style="cursor:pointer;font-weight:600">New here? Watch the HerbLink guided tour</summary>
-  <div style="position:relative;padding-top:56.25%;margin-top:10px">
-    <iframe src="https://www.youtube-nocookie.com/embed/d29ei6cZndI?rel=0" title="HerbLink: guided tour"
-            loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen
-            style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px"></iframe>
-  </div>
-  <p style="text-align:center;margin:8px 0 0">Cannot see the video? Some NHS and workplace networks block YouTube; try on mobile data or at home, or <a href="https://youtu.be/d29ei6cZndI" target="_blank" rel="noopener">watch it on YouTube</a>.</p>
+  <video controls preload="metadata" playsinline poster="media/herblink-tour-poster.jpg"
+         style="display:block;width:100%;margin-top:10px;border-radius:8px;background:#1b2e4b"
+         aria-label="HerbLink guided tour video">
+    <source src="media/herblink-tour.mp4" type="video/mp4">
+    Your browser cannot play this video. <a href="media/herblink-tour.mp4">Download it</a> instead.
+  </video>
+  <p style="text-align:center;margin:8px 0 0">Prefer YouTube? <a href="https://youtu.be/d29ei6cZndI" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>
 </details>
 <!-- Shared video for all the AI agent apps: why AI agents, their benefits and safety, shown with Trust-Sentinel.
      The file is stored in media/ and played from this app, so it works on NHS and other networks that block
